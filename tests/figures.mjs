@@ -45,9 +45,9 @@ check(near(E.perCellHour(v).break_even_eur, breakEven), `engine: break-even ${br
 const wt = W.worth(v).text;
 const want = { manual: euros(Hm * v.c), hybrid: euros(Hh * v.c), year: euros(year, 0), cells: String(Math.round(cells * 10) / 10), break_even: euros(breakEven), saving: `−${Math.round((1 - Hh / Hm) * 100)} %` };
 for (const [key, text] of Object.entries(want)) check(wt[key] === text, `display: ${key} reads "${wt[key]}", expected "${text}"`);
-// Your DC at 10,000,000 units, as the demo script types it
+// Your site at 10,000,000 units, as the demo script types it
 const wt10 = W.worth(E.inputs({ N: 10000000 })).text;
-check(wt10.year === euros((10000000 / v.r_m) * v.s * v.p * v.c, 0) && wt10.cells === String(Math.round(((10000000 * v.s) / v.r_c / (v.nights * v.shift_h)) * 10) / 10), `Your DC: 10,000,000 units give ${wt10.year} with ${wt10.cells} cells`);
+check(wt10.year === euros((10000000 / v.r_m) * v.s * v.p * v.c, 0) && wt10.cells === String(Math.round(((10000000 * v.s) / v.r_c / (v.nights * v.shift_h)) * 10) / 10), `Your site: 10,000,000 units give ${wt10.year} with ${wt10.cells} cells`);
 
 // ---- the night ------------------------------------------------------------------------------------
 const show = S.buildShowcase(WORLD);
@@ -115,8 +115,12 @@ const wrong = stated.filter((s) => figs[s.key] === undefined || figs[s.key] !== 
 check(stated.length >= 30 && !wrong.length, `page: ${stated.length} figures in index.html equal the computed ones${wrong.length ? `; wrong: ${wrong.map((w) => `${w.key} "${w.text}" ≠ "${figs[w.key]}"`).join(", ")}` : ""}`);
 const unused = Object.keys(figs).filter((key) => !stated.some((s) => s.key === key));
 check(!unused.length, `page: every computed figure appears in the page${unused.length ? ` (not used: ${unused.join(", ")})` : ""}`);
-const heading = (html.match(/<h2 class="story-title" id="story-title"[^>]*>([^<]*)<\/h2>/) || [])[1];
-check(heading === steps[0].heading, `page: the story opens on step 1's heading ("${heading}")`);
+const claimHtml = (html.match(/<h1 class="vc-claim" id="claim"[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || "";
+const claimMark = (claimHtml.match(/<mark>([^<]*)<\/mark>/) || [])[1];
+const heading = claimHtml.replace(/<[^>]+>/g, "");
+check(heading === steps[0].heading && claimMark === steps[0].claim[1], `page: the claim opens on step 1's, its figure under the highlighter ("${heading}", "${claimMark}")`);
+check(steps.every((s) => s.claim.length === 3 && s.heading === s.claim.join("") && s.claim[1].length > 0) && Object.values(steps[2].claimIf).every((c) => c[1] === steps[2].claim[1]), "steps: every claim holds its figure, and the answer at 23:10 keeps it");
+check(steps.every((s) => s.ask.length <= 75) && steps[2].askIf.length <= 75, `steps: the decision bar asks in 75 characters at most (${steps.map((s) => s.ask.length).join(", ")})`);
 
 // ---- the docs: the README and the demo script state the same figures --------------------------
 const plain = (t) => t.replace(/\u00a0/g, " ");
@@ -129,12 +133,12 @@ for (const doc of ["README.md", "DEMO_SCRIPT.md"]) {
 
 // The talk track says what the figure shows: "under a second" only while it is under a second.
 const track = (html.match(/data-vc-chapter="present"[\s\S]*?<\/section>/) || [""])[0];
-check(/under a second/.test(track) === (F.decision.ms < 1000) && /point at the three figures/i.test(track), "talk track: it points at the three figures and says detection to decision takes under a second, as measured");
-const kpiNames = ["Labour per 1,000 units", "Detection → decision", "Store orders on time"];
+check(/under a second/.test(track) === (F.decision.ms < 1000) && /point at the four figures/i.test(track), "talk track: it points at the four figures and says detection to decision takes under a second, as measured");
+const kpiNames = ["Labour per 1,000 units", "Detection → decision", "Store orders on time", "Items the robot knows"];
 for (const doc of ["README.md", "DEMO_SCRIPT.md"]) {
   const text = readFileSync(path.join(APP_ROOT, doc), "utf8");
   const missing = kpiNames.filter((k) => !text.includes(k));
-  check(!missing.length, `docs: ${doc} names the three key figures${missing.length ? `; missing: ${missing.join(", ")}` : ""}`);
+  check(!missing.length, `docs: ${doc} names the four key figures${missing.length ? `; missing: ${missing.join(", ")}` : ""}`);
 }
 
 let failed = 0;

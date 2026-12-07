@@ -2,7 +2,7 @@
 
 Repack Pilot uses no data from a user or a client and no personal data. Everything on the page is synthetic, a sourced input of the engine, or an assumption, and says which.
 
-> **Fictional retailer.** Ruhrkorb, its DC in Unna, its stores, orders, items and robot cell are invented. The towns are real places in North Rhine-Westphalia; no real store, company or person in them is described, and no robot vendor is named.
+> **Fictional retailer.** Ruhrkorb, its distribution centre in Unna, its stores, orders, items and robot cell are invented. The towns are real places in North Rhine-Westphalia; no real store, company or person in them is described, and no robot vendor is named.
 
 ## Sources
 
@@ -21,9 +21,9 @@ Repack Pilot uses no data from a user or a client and no personal data. Everythi
 
 | Symbol | Input | Value | Basis |
 |---|---|---|---|
-| `N` | Units repacked a year (Your DC) | 6,000,000 | Assumption: a regional DC, about 24,000 units a day on 250 days |
-| `r_m` | Picks an hour by hand (Your DC) | 400 | IML |
-| `c` | Labour cost an hour (Your DC) | €35.80 | EUROSTAT_LC |
+| `N` | Units repacked a year (Your site) | 6,000,000 | Assumption: a regional distribution centre, about 24,000 units a day on 250 days |
+| `r_m` | Picks an hour by hand (Your site) | 400 | IML |
+| `c` | Labour cost an hour (Your site) | €35.80 | EUROSTAT_LC |
 | `s` | Share of units the robot may take | 70 % | Assumption, proxy KNAPP |
 | `p` | Grasp success | 91 % | Assumption, proxy REGISTER |
 | `r_c` | Grasp attempts an hour | 500 | Assumption: the low end of IML's range |

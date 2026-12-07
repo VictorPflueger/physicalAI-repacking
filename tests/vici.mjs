@@ -43,10 +43,38 @@ const b = bylineProblems(html);
 check(!b.length, `the byline follows Vici's standard${b.length ? `: ${b.join("; ")}` : ""}`);
 const w = writingProblems(html);
 check(!w.length, `index.html keeps Vici's writing rules${w.length ? `: ${w.join("; ")}` : ""}`);
-check(/<html lang="en-GB">/.test(html), 'the page is marked lang="en-GB"');
+check(/<html lang="en-GB"[\s>]/.test(html), 'the page is marked lang="en-GB"');
 // The key figures: three in the header, each named in the guide (Vici's guideProblems() checks the naming).
 const kpis = [...html.matchAll(/\bdata-vc-kpi="([^"]+)"/g)].map((m) => m[1]);
-check(kpis.join("|") === "Labour per 1,000 units|Detection → decision|Store orders on time", `the header marks its three key figures (${kpis.join(", ")})`);
+check(kpis.join("|") === "Labour per 1,000 units|Detection → decision|Store orders on time|Items the robot knows", `the head marks its four key figures (${kpis.join(", ")})`);
+
+// Vici 2.0's other checks on the page: no 1.x name, nothing that moves on by itself, numbered exhibits
+// with a source and one point, two panels that say what they are, counts that open what they count.
+const legacyNameProblems = await load("lib/migration.mjs", "lib/migration.mjs", "legacyNameProblems");
+const autoAdvanceProblems = await load("lib/advance.mjs", "lib/advance.mjs", "autoAdvanceProblems");
+const exhibitProblems = await load("lib/exhibit.mjs", "lib/exhibit.mjs", "exhibitProblems");
+const panelProblems = await load("lib/panels.mjs", "lib/panels.mjs", "panelProblems");
+const countProblems = await load("lib/counts.mjs", "lib/counts.mjs", "countProblems");
+const shortFormProblems = await load("lib/shortforms.mjs", "lib/shortforms.mjs", "shortFormProblems");
+const own = ["css/app.css", ...["main", "view", "story"].map((f) => `js/${f}.js`)].map((f) => readFileSync(path.join(APP_ROOT, f), "utf8"));
+const legacy = [html, ...own].flatMap((t, i) => legacyNameProblems(i ? `<style>${t}</style><script>${t}</script>` : t));
+check(!legacy.length, `no class, custom property or icon of Vici 1.x in the page, its stylesheet or its scripts${legacy.length ? `: ${legacy.slice(0, 4).join("; ")}` : ""}`);
+const walk = [html, ...own.slice(1).map((t) => `<script>${t}</script>`)].flatMap((t) => autoAdvanceProblems(t.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, "")));
+check(!walk.length, `nothing moves on by itself: no Play, Pause or Replay, no countdown, no autoplay${walk.length ? `: ${walk.join("; ")}` : ""}`);
+check(autoAdvanceProblems('<button type="button">Play</button><script>const note = `in ${left} s`;</script>').length >= 2, "control: a Play button and a countdown are caught");
+const ex = exhibitProblems(html);
+check(!ex.length && (html.match(/class="vc-exhibit\b/g) || []).length === 3, `three numbered exhibits, each with its source and one point at most${ex.length ? `: ${ex.join("; ")}` : ""}`);
+const pn = panelProblems(html.replace(/<!--[\s\S]*?-->/g, ""));
+check(!pn.length && /data-vc-relation/.test(html), `the stage and the agent's panel say what they are, and how they relate once${pn.length ? `: ${pn.join("; ")}` : ""}`);
+const cn = countProblems(html);
+check(!cn.length && /<button type="button" class="vc-stat" id="kpi-model"[^>]*aria-controls="exhibit-pallet"/.test(html), `Items the robot knows is a count that opens the pallet it counts${cn.length ? `: ${cn.join("; ")}` : ""}`);
+
+// The page icon is the card's icon on Victor's website, layers (VictorPflueger/VIP, data/prototypes.js):
+// in the band, on the loading screen and in the favicon, which draws Vici 2.0's layers path.
+const sprite = readFileSync(path.join(APP_ROOT, "vici/dist/vici-icons.svg"), "utf8");
+const layers = (sprite.match(/<symbol id="vc-layers"[^>]*>\s*<path d="([^"]+)"/) || [])[1];
+const favicon = readFileSync(path.join(APP_ROOT, "favicon.svg"), "utf8");
+check(/<span class="vc-header__brand"><span class="vc-icon vc-icon--layers"/.test(html) && /class="boot-brand"><span class="vc-icon vc-icon--layers/.test(html) && /<link rel="icon" href="favicon\.svg"/.test(html) && !!layers && favicon.includes(`d="${layers}"`), "the page icon is layers, the card's icon: in the band, on the loading screen and in the favicon (Vici 2.0's path)");
 
 // Every sentence the showcase writes at run time, as the page would show it.
 const S = await import(pathToFileURL(path.join(APP_ROOT, "js/story.js")).href);
@@ -55,8 +83,10 @@ vm.createContext(sandbox);
 vm.runInContext(readFileSync(path.join(APP_ROOT, "data/world.js"), "utf8"), sandbox);
 const show = S.buildShowcase(sandbox.window.WORLD);
 const rows = (s) => [s.flow || [], ...Object.values(s.flowIf || {})].flat();
-const said = show.steps.flatMap((s) => [s.heading, s.text, s.agent, s.next, s.turn, s.done, s.decision?.confirm, s.decision?.reject, s.log?.confirm, s.log?.reject, ...rows(s).flatMap((f) => [f.value, f.note])]).filter(Boolean);
+const said = show.steps.flatMap((s) => [s.heading, s.text, s.agent, s.ask, s.askIf, ...Object.values(s.claimIf || {}).map((c) => c.join("")), s.decision?.confirm, s.decision?.reject, s.log?.confirm, s.log?.reject, ...rows(s).flatMap((f) => [f.value, f.note])]).filter(Boolean);
 const written = writingProblems(`<html lang="en-GB"><body>${said.map((t) => `<p>${t}</p>`).join("")}</body></html>`);
+const short = shortFormProblems(`<body>${said.map((t) => `<p>${t}</p>`).join("")}</body>`);
+check(!short.length, `no short form the room can't expand in the steps' words${short.length ? `: ${short.join("; ")}` : ""}`);
 check(!written.length, `the ${said.length} sentences and labels the steps write keep the writing rules${written.length ? `: ${written.join("; ")}` : ""}`);
 
 // The README and the demo script read the same way (Markdown, checked as text).
@@ -69,7 +99,7 @@ for (const doc of ["README.md", "DEMO_SCRIPT.md", "DESIGN.md"]) {
 // The checks can fail: a page without a guide, a key figure the guide never names, a byline without the
 // website link, an em dash.
 check(guideProblems(html.replace(/<dialog\b[^>]*vc-guide[\s\S]*?<\/dialog>/, "")).length > 0, "control: a page without the guide is caught");
-check(guideProblems(html.replace("<div class=\"kpis\"", "<p class=\"vc-stat\" data-vc-kpi=\"Pallets per hour\">48</p><div class=\"kpis\"")).some((p) => /Pallets per hour/.test(p)), "control: a key figure the guide never names is caught");
+check(guideProblems(html.replace("<div class=\"vc-figures\" role=\"group\" aria-label=\"Key figures\">", "<div class=\"vc-figures\" role=\"group\" aria-label=\"Key figures\"><p class=\"vc-stat\" data-vc-kpi=\"Pallets per hour\">48</p>")).some((p) => /Pallets per hour/.test(p)), "control: a key figure the guide never names is caught");
 check(bylineProblems(html.replace(/href="https:\/\/victorpflueger\.github\.io\/VIP\/index\.html"/, 'href="#"')).length > 0, "control: a byline without the website link is caught");
 check(writingProblems('<html lang="en-GB"><body><p>Fast — and robust.</p></body></html>').length > 0, "control: an em dash and a stock word are caught");
 

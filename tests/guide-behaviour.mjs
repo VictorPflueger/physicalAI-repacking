@@ -71,7 +71,7 @@ try {
   for (let i = 0; i < s.chapters; i++) { await p.click("[data-vc-guide-next]"); await p.waitForTimeout(60); }
   s = await state();
   ok(!s.open, "the last button did not close the guide");
-  const focusAfter = await p.evaluate(() => document.activeElement && (document.activeElement.hasAttribute("data-vc-guide-open") || document.activeElement.id === "play"));
+  const focusAfter = await p.evaluate(() => document.activeElement && (document.activeElement.hasAttribute("data-vc-guide-open") || document.activeElement.id === "next"));
   ok(focusAfter, "focus did not go back to the page's controls");
   const afterStart = await p.evaluate(() => new URL(location.href).searchParams.get("step"));
   ok(afterStart === "plan", `Start did not leave the page on the first step (${afterStart})`);

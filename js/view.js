@@ -1,7 +1,7 @@
-// Draws the page from the night (js/story.js, js/timeline.js): the header's figures, one item's way
-// through the cell, tonight's pallet, the story of the step on screen, the decision log and the bar
-// under the story. No state of its own beyond what the bar last showed: main.js says what to show,
-// these functions show it.
+// Draws the page from the night (js/story.js, js/timeline.js): the claim and the key figures, one item's
+// way through the cell (Exhibit n.1), tonight's pallet (Exhibit n.2), the agent's panel, the decision log
+// and the decision bar. No state of its own beyond what the bar last showed: main.js says what to show,
+// these functions show it, on Vici 2.0's classes.
 
 import { worth } from "./worth.js";
 import { inputs, PARAMETERS } from "./engine.js";
@@ -39,6 +39,7 @@ export function figuresOf(F) {
     units: int(F.units), stores: String(F.stores), "robot-units": int(F.robotUnits), "people-units": int(F.peopleUnits),
     "first-truck": F.firstTruck.at, "plan-at": "22:00", "learns-at": F.jar.clock, "asks-at": F.unknown.clock, "end-at": F.endClock,
     manual: W.manual, hybrid: W.hybrid, saving: W.saving,
+    items: String(F.items), "items-confirmed": String(F.items + 1),
     "jar-new": `${F.jar.new} g`, "jar-old": `${F.jar.old} g`, "unknown-units": String(F.unknown.units),
     "labour-h": `${upTo(F.tonight.labourH, 2)} h`, "by-hand-h": `${upTo(F.tonight.byHandH, 2)} h`,
     "decision-time": F.decision.text, "on-time": String(F.tonight.onTime),
@@ -49,11 +50,11 @@ export function figuresOf(F) {
 // ------------------------------------------------------------------ one item's way
 
 const STATIONS = [
-  { id: "camera", name: "Camera", icon: "camera", cell: "vc-cell--fjord" },
-  { id: "model", name: "World model", icon: "cube", cell: "cell-neutral" },
-  { id: "robot", name: "Robot", icon: "gripper", cell: "cell-neutral" },
-  { id: "scale", name: "Scale", icon: "scale", cell: "vc-cell--fjord" },
-  { id: "person", name: "Person", icon: "user", cell: "" }
+  { id: "camera", name: "Camera", icon: "camera" },
+  { id: "model", name: "World model", icon: "cube" },
+  { id: "robot", name: "Robot", icon: "gripper" },
+  { id: "scale", name: "Scale", icon: "scale" },
+  { id: "person", name: "Person", icon: "user" }
 ];
 
 /** Builds the five stations; returns update(rows, active) where rows[i] = { value, note, tone }. */
@@ -62,7 +63,7 @@ export function createFlow(root) {
     const value = h("span", { class: "station-value" });
     const note = h("span", { class: "station-note" });
     const li = h("li", { class: "station", dataset: { station: s.id } },
-      h("span", { class: `vc-cell vc-cell--sm station-cell ${s.cell}`, "aria-hidden": "true" }, h("span", { class: `vc-icon vc-icon--${s.icon}` })),
+      h("span", { class: `vc-icon vc-icon--${s.icon} station-icon`, "aria-hidden": "true" }),
       h("span", { class: "station-name" }, s.name), value, note);
     root.append(li);
     return { li, value, note, name: s.name };
@@ -77,6 +78,8 @@ export function createFlow(root) {
         else delete p.li.dataset.tone;
       }
       p.li.dataset.active = String(i === active);
+      // The exhibit's one point: the world model, whenever the step's news is what it learned or doesn't know.
+      p.li.classList.toggle("is-point", i === 1 && !!rows[1].tone);
       p.li.setAttribute("aria-label", `${p.name}: ${r.value}${r.note ? `, ${r.note}` : ""}`);
     });
   };
@@ -135,7 +138,8 @@ export function createPallet(root, timeline, F) {
   root.append(unknown);
 
   const tone = (li, t) => { if ((li.dataset.tone || "") !== (t || "")) { if (t) li.dataset.tone = t; else delete li.dataset.tone; } };
-  return (state, decision) => {
+  /** point: the sku of the tile that carries the step's point ("unknown" for the barcode), or none. */
+  return (state, decision, point = null) => {
     tiles.forEach((tile, i) => {
       const s = state.items[i];
       const it = tile.item;
@@ -144,6 +148,7 @@ export function createPallet(root, timeline, F) {
       tile.li.dataset.full = String(s.done >= it.planned && it.planned > 0);
       const learned = state.learned && it.sku === F.jar.sku;
       tone(tile.li, learned ? "learn" : "");
+      tile.li.classList.toggle("is-point", point === it.sku);
       // A second line only where it says something: why people take the item, or what the model learned.
       const note = learned ? `now ${F.jar.new}\u00a0g` : it.cell ? "" : it.reason;
       setText(tile.note, note);
@@ -156,14 +161,15 @@ export function createPallet(root, timeline, F) {
     // Confirmed, the barcode is something the model learned (fjord, as the legend says); otherwise it stays unknown.
     const said = decision === "confirm" ? "confirmed by you" : decision === "reject" ? "rejected by you" : "not in the model";
     tone(unknown, decision === "confirm" ? "learn" : "unknown");
+    unknown.classList.toggle("is-point", point === "unknown");
     setText(uNote, said);
     unknown.setAttribute("aria-label", `Unknown item, barcode ${F.unknown.barcode}: ${F.unknown.units} units for a person, ${said}`);
   };
 }
 
-// ------------------------------------------------------------------ header
+// ------------------------------------------------------------------ the key figures
 
-/** What the cell has caught so far, in the words of the detection tile. */
+/** What the cell has caught so far, in the words of the detection figure. */
 function caughtText(state) {
   if (state.learned && state.unknownSeen) return "2 caught: a weight, a barcode";
   if (state.learned) return "1 caught: a wrong weight";
@@ -171,24 +177,54 @@ function caughtText(state) {
   return "scale and camera check every unit";
 }
 
-/** The header's two moving figures and the pallet's count at a state; tone "done" once every truck has left on time. */
-export function updateHeader(state, F) {
+/** The moving figures and the pallet's count at a state of the night. */
+export function updateFigures(state, F) {
   setText($("units-done"), int(state.repacked));
   setText($("decision-note"), caughtText(state));
   setText($("orders-ready"), String(state.onTime));
   const allGone = state.shipped === state.orders && state.t >= F.end;
   setText($("orders-note"), allGone ? "every truck left on time" : state.ready === state.orders ? "all packed, trucks leaving" : `first truck at ${F.firstTruck.at}`);
-  const tile = $("kpi-orders");
-  if (allGone) tile.dataset.tone = "done";
-  else delete tile.dataset.tone;
 }
 
-// ------------------------------------------------------------------ the story
+/**
+ * Items in the world model, the figure the decision at 23:10 moves. Confirmed, the 24 stands struck
+ * through before 25, and Vici.figure() draws the highlighter across it when the decision is new (marked);
+ * rejected or undone, it stands at 24 again. seen: the unknown barcode has turned up.
+ */
+export function setModelFigure(F, { seen, decision, marked = false }) {
+  const kpi = $("kpi-model");
+  const value = kpi.querySelector(".vc-stat__value");
+  const confirmed = decision === "confirm";
+  const was = value.querySelector(".vc-stat__was");
+  if (confirmed && !was) value.prepend(h("s", { class: "vc-stat__was" }, String(F.items)));
+  if (!confirmed && was) was.remove();
+  const number = String(confirmed ? F.items + 1 : F.items);
+  const current = [...value.childNodes].filter((n) => !(n.classList?.contains("vc-stat__was") || n.classList?.contains("vc-stat__unit"))).map((n) => n.textContent).join("").trim();
+  const isMarked = !!value.querySelector("mark");
+  if (current !== number || isMarked !== (marked && confirmed) || marked) window.Vici.figure(kpi, number, { mark: marked && confirmed });
+  setText($("model-note"), confirmed ? "the barcode added by you, no weight yet" : decision === "reject" ? "the barcode rejected by you" : seen ? "1 new barcode waits for you" : "weight, size and grip of each");
+}
 
-/** Shows a step's words, the answer given at 23:10, its comparison or Your DC. The question itself is
- * asked by the bar under the story (setMove). */
+// ------------------------------------------------------------------ the claim and the agent's panel
+
+/** The step's claim: its one sentence with its figure under the highlighter. */
+export function setClaim(parts) {
+  const claim = $("claim");
+  const [before, figure, after] = parts;
+  if (claim.textContent === parts.join("") && claim.querySelector("mark")?.textContent === figure) return;
+  claim.replaceChildren(before, h("mark", {}, figure), after);
+}
+
+/** Exhibits are numbered by step: the stage's two are n.1 and n.2; the result's comparison is 4.3. */
+function numberExhibits(n) {
+  for (const el of document.querySelectorAll(".stage .vc-exhibit__no[data-exhibit]")) setText(el, `Exhibit ${n}.${el.dataset.exhibit}`);
+}
+
+/** Shows a step's words, the answer given at 23:10, its comparison or Your site. */
 export function renderStory(step, { decision } = {}) {
-  setText($("story-title"), step.heading);
+  setClaim((decision && step.claimIf?.[decision]) || step.claim);
+  numberExhibits(step.n);
+  $("relation").hidden = step.id !== "plan";
   setText($("story-text"), step.text);
   $("agent").hidden = !step.agent;
   if (step.agent) setText($("agent-text"), step.agent);
@@ -200,9 +236,13 @@ export function renderStory(step, { decision } = {}) {
   const c = $("compare");
   c.hidden = !step.compare;
   if (step.compare) {
-    setText($("compare-hand"), `${step.compare.hand.hours} · ${step.compare.hand.eur}`);
-    setText($("compare-cell"), `${step.compare.cell.hours} · ${step.compare.cell.eur}`);
-    c.querySelector('[data-kind="cell"] .compare-fill').style.setProperty("--p", step.compare.share.toFixed(4));
+    const { hand, cell } = step.compare;
+    setText($("compare-hand"), `${hand.hours} · ${hand.eur}`);
+    setText($("compare-cell"), `${cell.hours} · ${cell.eur}`);
+    // One scale for both bars, by hand at 100, set from the script: the page's policy refuses style attributes.
+    c.querySelector('[data-kind="hand"] .vc-bars__bar').style.setProperty("--value", "100");
+    c.querySelector('[data-kind="cell"] .vc-bars__bar').style.setProperty("--value", (step.compare.share * 100).toFixed(1));
+    $("compare-bars").setAttribute("aria-label", `Labour tonight: by hand ${hand.hours}, ${hand.eur}; with the cell ${cell.hours}, ${cell.eur}`);
     setText($("compare-saving"), `${step.compare.saving} labour with the cell`);
   }
   $("your-dc").hidden = step.id !== "your-dc";
@@ -219,39 +259,39 @@ export function renderLog(entries, shown) {
   $("log-list").replaceChildren(...entries.map((e) => h("li", {}, h("time", { class: "vc-tabular", datetime: e.at }, e.at), ` ${e.what}`)));
 }
 
-// ------------------------------------------------------------------ the bar under the story
+// ------------------------------------------------------------------ the decision bar
 
-let shownMove = "";
+let shownTurn = "";
 /**
- * The bar right under what just happened: in words, what happens next or what to do, with that one
- * action (Rebate Hunter's pattern). tone: "play" while Play reads the step, "move" when it is the
- * person's turn, "done" when the night is over. An action is { id, label, icon, iconEnd, kind, attention,
- * onClick }; attention marks the one the page waits for. Returns true when the bar changed.
+ * The decision bar (vc-turn): in words what to decide or what comes next, and its actions, the one
+ * primary first. An action is { id, label, icon, iconEnd, kind, pressed, attention, onClick }; pressed
+ * shows a decision in the button that made it, with its check. Returns true when the bar changed.
  */
-export function setMove({ tone = "move", lead = "", text = "", actions = [] }) {
-  const key = JSON.stringify([tone, lead, text, actions.map((a) => [a.id, a.label, a.kind, !!a.attention])]);
-  if (key === shownMove) return false;
-  shownMove = key;
-  const box = $("move");
+export function setTurn({ ask = "", actions = [] }) {
+  const key = JSON.stringify([ask, actions.map((a) => [a.id, a.label, a.kind, a.pressed, !!a.attention])]);
+  if (key === shownTurn) return false;
+  shownTurn = key;
+  const box = $("turn");
   const hadFocus = box.contains(document.activeElement);
-  box.dataset.tone = tone;
-  $("move-text").replaceChildren(...(lead ? [h("strong", {}, lead), " "] : []), text);
-  $("move-actions").replaceChildren(...actions.map((a) => {
-    const b = h("button", { type: "button", id: a.id, class: `vc-button${a.kind ? ` vc-button--${a.kind}` : ""}`, "data-attention": a.attention ? true : null },
+  const focusedId = document.activeElement?.id;
+  setText($("turn-ask"), ask);
+  $("turn-actions").replaceChildren(...actions.map((a) => {
+    const b = h("button", { type: "button", id: a.id, class: `vc-button${a.kind ? ` vc-button--${a.kind}` : ""}${a.attention ? " vc-attention" : ""}`, "aria-pressed": a.pressed === undefined ? null : String(a.pressed), "data-attention": a.attention ? true : null },
+      a.pressed !== undefined ? h("span", { class: "vc-icon vc-icon--check vc-button__check", "aria-hidden": "true" }) : null,
       a.icon ? h("span", { class: `vc-icon vc-icon--${a.icon}`, "aria-hidden": "true" }) : null, a.label,
       a.iconEnd ? h("span", { class: `vc-icon vc-icon--${a.iconEnd}`, "aria-hidden": "true" }) : null);
     b.addEventListener("click", a.onClick);
     return b;
   }));
-  // A new request is seen arriving; under reduced motion it just appears (css/app.css).
-  box.classList.remove("move--new");
-  void box.offsetWidth;
-  box.classList.add("move--new");
-  if (hadFocus) (box.querySelector("[data-attention]") || box.querySelector("button"))?.focus({ preventScroll: true });
+  // Focus stays in the bar: on the same button where it still stands, otherwise on the action the page waits for.
+  if (hadFocus) {
+    const again = focusedId && document.getElementById(focusedId);
+    (again && box.contains(again) ? again : box.querySelector("[data-attention]") || box.querySelector(".vc-button:not(.vc-button--ghost)"))?.focus({ preventScroll: true });
+  }
   return true;
 }
 
-// ------------------------------------------------------------------ Your DC
+// ------------------------------------------------------------------ Your site
 
 /** "6,000,000" or "6.000.000" → 6000000; "35,80" or "35.80" → 35.8; null when it isn't a number. */
 export function parseNumber(raw, { integer = false } = {}) {
@@ -271,13 +311,16 @@ const FIELDS = [
   { id: "dc-rate", key: "r_m", integer: true, show: (v) => int(v) }
 ];
 
-/** The Your DC calculator: three inputs priced by the engine as they are typed. */
-export function createYourDc() {
+/** The Your site calculator: three inputs priced by the engine as they are typed; onChange gets the engine's words. */
+export function createYourDc(onChange = () => {}) {
   const form = $("your-dc");
   const error = $("dc-error");
   const reference = Object.fromEntries(FIELDS.map((f) => [f.key, PARAMETERS.find((p) => p.id === f.key).value]));
+  // While a field holds something that isn't a number in range, the figures keep the last valid inputs,
+  // so the claim never shows the reference site's saving as the visitor's.
+  let lastValid = {};
   const render = () => {
-    const overrides = {};
+    const overrides = { ...lastValid };
     const problems = [];
     for (const f of FIELDS) {
       const input = $(f.id);
@@ -290,6 +333,7 @@ export function createYourDc() {
     }
     error.hidden = !problems.length;
     setText(error, problems.join(" "));
+    if (!problems.length) lastValid = { ...overrides };
     const t = worth(inputs(overrides)).text;
     setText($("dc-year"), t.year);
     setText($("dc-detail"), `labour saved with ${t.cells} cells on the night shift, gross, before cell costs`);
@@ -298,6 +342,7 @@ export function createYourDc() {
     // Reset shows once there is something to reset; it keeps its place, so nothing moves.
     const atReference = FIELDS.every((f) => $(f.id).value === f.show(reference[f.key]));
     $("dc-reset").style.visibility = atReference ? "hidden" : "";
+    onChange(t);
     return t;
   };
   form.addEventListener("input", render);

@@ -101,9 +101,10 @@ if (!dir) {
   const workflowRef = (workflow.match(/repository:\s*VictorPflueger\/ViciDesign[\s\S]*?ref:\s*([0-9a-f]{40})/) || [])[1];
   check(!!workflowRef && workflowRef.startsWith(commit), `vici: CI checks ViciDesign out at the same commit (${workflowRef ? workflowRef.slice(0, 7) : "none"})`);
 }
-// What Vici ships, the app takes from Vici: no drawn pause icon, no override of the guide's heading focus.
+// What Vici ships, the app takes from Vici: its theme script rather than one of the app's own, its icons on
+// their own rather than 1.x's coloured cells, and no font of the app's own.
 const appCss = read("css/app.css");
-check(!/data:image\/svg\+xml|app-icon--pause/.test(appCss) && !/vc-guide__chapter\s*>\s*h3:focus/.test(appCss) && /vc-icon--pause/.test(read("js/main.js")), "vici: the app keeps no stand-in for what Vici now ships (the pause icon, the guide heading focus)");
+check(/vici\/dist\/vici-theme\.js/.test(html) && !exists("js/theme.js") && !/localStorage/.test(modules.map((f) => read(`js/${f}`)).join("\n")) && !/vc-cell\b|@font-face|font-family:\s*["']?(Inter|Bricolage|JetBrains)/.test(appCss + html), "vici: the app keeps no stand-in for what Vici ships (the theme script, icon cells, fonts)");
 
 let failed = 0;
 for (const [ok, what] of results) { console.log(`${ok ? "PASS" : "FAIL"}  ${what}`); if (!ok) failed += 1; }

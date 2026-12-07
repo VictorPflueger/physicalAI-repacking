@@ -8,14 +8,16 @@ import path from "node:path";
 import { APP_ROOT } from "./lib/harness.mjs";
 
 const SUITES = [
-  { id: "figures", what: "every figure recomputed from the formulas and the unit log; the night equals 0.5.0's main run", file: "tests/figures.mjs", browser: false },
-  { id: "files", what: "the page's files, the modules' imports, the generated world, vici/ unchanged", file: "tests/files.mjs", browser: false, vici: true },
+  { id: "figures", what: "every figure recomputed from the formulas and the unit log; the four key figures in the page and the docs", file: "tests/figures.mjs", browser: false },
+  { id: "files", what: "the page's files, the modules' imports, the generated world, vici/ unchanged from the pin", file: "tests/files.mjs", browser: false, vici: true },
   { id: "lean", what: "how small the app stays: modules, lines, no live-mode code, no connection, short docs", file: "tests/lean.mjs", browser: false },
-  { id: "vici", what: "Vici's own guide, byline and writing checks on the page and every sentence it writes", file: "tests/vici.mjs", browser: false, vici: true },
-  { id: "showcase", what: "the five steps by click, key and link, playback, the decision, Your DC, four window sizes, both themes", file: "tests/showcase.mjs", browser: true },
-  { id: "guide", what: "the guide opens once per tab, focus and keys, ?guide=0 and ?guide=present, full screen on a phone", file: "tests/guide-behaviour.mjs", browser: true },
+  { id: "vici", what: "Vici 2.0's standards: guide, byline, writing, exhibits, panels, counts, short forms, no auto-advance, no 1.x names", file: "tests/vici.mjs", browser: false, vici: true },
+  { id: "docs", what: "README, DESIGN.md, DEMO_SCRIPT and DATA_SOURCES describe 1.0.0, one version everywhere", file: "tests/docs.mjs", browser: false },
+  { id: "showcase", what: "the five steps by Next, click, key and link, 30 s idle on every step, the decision, Your site, five window sizes, both themes", file: "tests/showcase.mjs", browser: true },
+  { id: "guide", what: "the guide opens once per tab, focus and keys, ?guide=0 and ?guide=present, fits 1280 × 720", file: "tests/guide-behaviour.mjs", browser: true },
+  { id: "guiderender", what: "Vici's own guide test, check-guide-render.mjs, on the served page", file: "tests/guide-render.mjs", browser: true, vici: true },
   { id: "contrast", what: "every visible text in the five steps and the guide meets WCAG 2.2 AA, light and dark", file: "tests/contrast.mjs", browser: true },
-  { id: "hexagon", what: "nothing round in the app's files or the rendered page, light and dark", file: "tests/hexagon.mjs", browser: true }
+  { id: "shape", what: "square and flat: nothing round and no gradient in the app's files or the rendered page, light and dark", file: "tests/shape.mjs", browser: true }
 ];
 
 const args = process.argv.slice(2);
