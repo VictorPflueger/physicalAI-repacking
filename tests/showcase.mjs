@@ -233,27 +233,33 @@ try {
     await page.keyboard.press("ArrowRight");
     const blocked = await view(page);
     check(blocked.id === "asks" && blocked.actions.join() === "back,confirm,reject", "decide: the arrow key can't pass the open question");
+    // Back a step, then a number key for 06:00: the open question still holds it.
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("4");
+    const skipped = await view(page);
+    check(skipped.id === "learns", `decide: a number key from an earlier step can't pass the open question (on ${skipped.id})`);
+    await page.keyboard.press("3");
     await page.click("#confirm");
     const after = await page.evaluate(() => ({
       outcome: document.getElementById("decision-outcome").textContent, shown: !document.getElementById("decision-outcome").hidden,
       want: window.repackPilot.steps[2].decision.confirm, focus: document.activeElement?.closest("#turn") ? document.activeElement.id : null,
       log: document.getElementById("log").hidden ? null : document.getElementById("log-list").textContent, summary: document.getElementById("log-summary").textContent,
-      pressed: document.getElementById("confirm")?.getAttribute("aria-pressed"), check: !!document.querySelector("#confirm .vc-button__check"),
+      pressed: document.getElementById("confirm-chosen")?.getAttribute("aria-pressed"), check: !!document.querySelector("#confirm-chosen .vc-button__check"),
       claim: document.getElementById("claim").textContent, claimIf: window.repackPilot.steps[2].claimIf.confirm.join(""), actions: [...document.querySelectorAll("#turn-actions button")].map((b) => b.id)
     }));
     const confirmed = await said();
     check(after.shown && after.outcome === after.want && after.claim === after.claimIf, `decide: Confirm entry decides: the answer shows and the claim states it ("${after.claim}")`);
-    check(after.pressed === "true" && after.check && after.actions.join() === "back,next,confirm,undo", `decide: the decision shows in the button that made it, pressed with its check, beside Next and Undo (${after.actions.join(", ")})`);
+    check(after.pressed === "true" && after.check && after.actions.join() === "back,next,confirm-chosen,undo", `decide: the decision shows in the button that made it, pressed with its check, beside Next and Undo (${after.actions.join(", ")})`);
     check(after.log === "23:10 You confirmed the agent's entry for the unknown barcode." && after.summary === "Decision log: 1 entry", `decide: the decision log keeps who answered what, and when ("${after.log}")`);
     check(confirmed.tile === "learn" && confirmed.note === "confirmed by you" && confirmed.modelTone === "learn" && confirmed.model === "Now in the model / no weight or grip yet", `decide: confirmed, station and tile say the model learned the barcode (${confirmed.model})`);
     check(confirmed.was === "24" && confirmed.figure === "24 25 items" && confirmed.marked && confirmed.kpiNote === "the barcode added by you, no weight yet", `decide: Items the robot knows moves from 24, struck through, to 25 under the highlighter (${confirmed.figure})`);
-    check(!!after.focus, `decide: focus stays in the bar (${after.focus})`);
+    check(after.focus === "next", `decide: focus moves to Next, the bar's action now (${after.focus})`);
     await page.click("#next");
     await settled(page);
     const learned2 = (await said()).model;
     check(learned2 === "Learned 2 / a weight, a barcode", `decide: confirmed, the result says the model learned a weight and a barcode (${learned2})`);
     await page.click('#steps [data-step="asks"] button');
-    const kept = await page.evaluate(() => !document.getElementById("decision-outcome").hidden && document.getElementById("confirm")?.getAttribute("aria-pressed") === "true") && (await said()).tile === "learn";
+    const kept = await page.evaluate(() => !document.getElementById("decision-outcome").hidden && document.getElementById("confirm-chosen")?.getAttribute("aria-pressed") === "true") && (await said()).tile === "learn";
     check(kept, "decide: the answer stays when the presenter moves on and back, and the question isn't asked again");
     await page.click("#undo");
     const undone = { ...(await view(page)), ...(await said()) };
@@ -276,6 +282,11 @@ try {
     await p2.waitForFunction(() => document.documentElement.dataset.boot === "ready");
     const undecided = await p2.evaluate(() => document.querySelector('.station[data-station="model"]').textContent);
     check(/Learned 1.*not yet the barcode/.test(undecided), `decide: unanswered, the result counts the weight only (${undecided.replace(/\s+/g, " ")})`);
+    // From a link to 06:00, back at 23:10 the question holds again: Next, the arrow and the band can't pass it.
+    await p2.click('#steps [data-step="asks"] button');
+    await p2.keyboard.press("ArrowRight");
+    const held = await p2.evaluate(() => ({ id: window.repackPilot.state.index, next: !!document.getElementById("next"), result: document.querySelector('#steps [data-step="result"] button').disabled }));
+    check(held.id === 2 && !held.next && held.result, `decide: after a link to 06:00, 23:10 asks again before anything passes it (step ${held.id + 1}, band's 06:00 disabled: ${held.result})`);
     check(!errors.length, `decide: no console error${errors.length ? `: ${errors.join(" | ")}` : ""}`);
     await ctx.close();
   }
@@ -299,6 +310,7 @@ try {
     await page.fill("#dc-units", "lots");
     const refused = await page.evaluate(() => ({ error: !document.getElementById("dc-error").hidden, text: document.getElementById("dc-error").textContent, invalid: document.getElementById("dc-units").getAttribute("aria-invalid") }));
     check(refused.error && refused.invalid === "true" && /type a number from 100,000 to 100,000,000/.test(refused.text), `Your site: a value that isn't a number is refused and the field says why ("${refused.text}")`);
+    check(await mark() === mine.year && await text("dc-year") === mine.year && mine.year !== W.worth(E.inputs({ c: 42.5, r_m: 550 })).text.year, `Your site: while a field is refused, the claim keeps the last valid figure (${mine.year}), not the reference volume's`);
     const shownWhenTyped = await resetShown();
     await page.click("#dc-reset");
     const back = await page.evaluate(() => ({ error: document.getElementById("dc-error").hidden, focus: document.activeElement?.id }));
@@ -396,6 +408,8 @@ try {
         const w = await page.evaluate(() => document.documentElement.scrollWidth);
         if (w > 375) narrow.push(`${id}: ${w} px`);
         if (id === "plan" || id === "asks") await page.screenshot({ path: path.join(out, `layout-375-${theme}-${id}.png`), fullPage: true });
+        // 23:10 asks again before the band passes it.
+        if (id === "asks") await page.click("#confirm");
       }
       check(!narrow.length, `layout 375 px ${theme}: the page reflows without sideways scrolling${narrow.length ? `: ${narrow.join(", ")}` : ""}`);
       await ctx.close();

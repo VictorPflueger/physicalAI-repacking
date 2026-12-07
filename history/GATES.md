@@ -26,10 +26,10 @@ Run from the repository root with ViciDesign cloned beside it at the pinned comm
   EXPECT: FIGURES OK
   EVIDENCE: automatic-evidence=v1; definition-sha256=584c577f1395fb2b19a4a00bf9b08fe3e066888ec57d6fba1da09747ec09c028; exit=0; EXPECT=matched; output-sha256=c8987f262b80fe6861e754b266e11d303631b5c74d29190687881cf36a6792a2; output-bytes=2831; shell=/bin/sh; cwd=/home/user/physicalAI-repacking; path=25f05e62981b/16 entries
 
-- [ ] G5: nothing moves on by itself: on every step, 30 seconds without input leave the step, the address and the bar unchanged, with no countdown
+- [x] G5: nothing moves on by itself: on every step, 30 seconds without input leave the step, the address and the bar unchanged, with no countdown
   CHECK: node tests/showcase.mjs idle
   EXPECT: SHOWCASE OK
-  EVIDENCE: pending
+  EVIDENCE: automatic-evidence=v1; definition-sha256=a14d9f1292597faf80614e79fd756b4f976e5229043bc283fd3a8131e287bc19; exit=0; EXPECT=matched; output-sha256=1643565c1795e5ae53aea87778457f011b95cc09d780cb0bbac2504a1c9fdb18; output-bytes=550; shell=/bin/sh; cwd=/home/user/physicalAI-repacking; path=25f05e62981b/16 entries
 
 - [x] G6: the exhibit layout: at 1280 x 720 the first view shows the band with SIMULATION and the stepper, the claim with its mark, the key figures top right, the first exhibit and the decision bar; every step fits at 1920 x 1080, 1366 x 768 and 1280 x 720 in both themes and reflows at 375 px
   CHECK: node tests/showcase.mjs layout
@@ -51,10 +51,10 @@ Run from the repository root with ViciDesign cloned beside it at the pinned comm
   EXPECT: VICI STANDARDS OK
   EVIDENCE: automatic-evidence=v1; definition-sha256=8788cdfc4e3471fc781805557bf0eedbf7259f31c90ff19892b8d674cbd418d0; exit=0; EXPECT=matched; output-sha256=78d3fbed382ecb1ad8b175f50ec53a175fa126471cd957d6b15207de79c1f2ab; output-bytes=1526; shell=/bin/sh; cwd=/home/user/physicalAI-repacking; path=25f05e62981b/16 entries
 
-- [ ] G10: every suite of the prototype passes on Vici 2.0, none skipped or deleted
+- [x] G10: every suite of the prototype passes on Vici 2.0, none skipped or deleted
   CHECK: node tests/run-all.mjs --require-vici
   EXPECT: ALL SUITES PASSED
-  EVIDENCE: pending
+  EVIDENCE: automatic-evidence=v1; definition-sha256=108add473e25279e5515e70c8c4129d69c721be438b29bd1199658eb2e82b42e; exit=0; EXPECT=matched; output-sha256=539e7b83950c8b873448c3992ea224a2626b8658898b70e3cba70c5d0d18aeed; output-bytes=18050; shell=/bin/sh; cwd=/home/user/physicalAI-repacking; path=25f05e62981b/16 entries
 
 - [x] G11: README, DESIGN.md and DEMO_SCRIPT.md describe 1.0.0 as the page now works (no Play, no countdown) and keep the writing rules
   CHECK: node tests/docs.mjs

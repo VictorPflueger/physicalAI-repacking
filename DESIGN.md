@@ -44,7 +44,7 @@ A colour never carries meaning alone: every state has its words, the legend name
 - **The decision bar** asks in 75 characters at most. At 23:10 Confirm entry carries `vc-attention` and Reject is the secondary choice; the answer goes into the decision log and Undo takes it back. After six seconds without a key or a click, Next draws the eye the same way, and moves nothing.
 - **Square and flat.** The app draws nothing round and no gradient (`tests/shape.mjs`, Vici's own shape rules).
 - **Writing.** British English, sentence case, no eyebrows, no em dashes, no short forms a visitor must decode, a no-break space between a number and its unit, Vici's list of stock words left out (`tests/vici.mjs`).
-- **Sizes.** Full at 1920 × 1080; at 1366 × 768 and 1280 × 720 the stepper drops its hints and the figures' notes tighten, so everything stays in view; below 1000 px the panels stack, and at 375 px the page is one column. `tests/showcase.mjs layout` checks these sizes in both themes.
+- **Sizes.** Full at 1920 × 1080; at 1366 × 768 and 1280 × 720 the stepper drops its hints and the figures' notes tighten, so everything stays in view; below 1000 px the panels stack and the decision bar stays at the foot of the screen, and at 375 px the page is one column with 44 px step buttons. `tests/showcase.mjs layout` checks these sizes in both themes.
 - **Motion.** One moving thing: the night running on after Next, the stations changing at most every 0.65 s so a name can be read. Under reduced motion the step shows at once.
 
 ## Deviations from Vici

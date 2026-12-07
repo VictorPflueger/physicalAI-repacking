@@ -316,8 +316,11 @@ export function createYourDc(onChange = () => {}) {
   const form = $("your-dc");
   const error = $("dc-error");
   const reference = Object.fromEntries(FIELDS.map((f) => [f.key, PARAMETERS.find((p) => p.id === f.key).value]));
+  // While a field holds something that isn't a number in range, the figures keep the last valid inputs,
+  // so the claim never shows the reference site's saving as the visitor's.
+  let lastValid = {};
   const render = () => {
-    const overrides = {};
+    const overrides = { ...lastValid };
     const problems = [];
     for (const f of FIELDS) {
       const input = $(f.id);
@@ -330,6 +333,7 @@ export function createYourDc(onChange = () => {}) {
     }
     error.hidden = !problems.length;
     setText(error, problems.join(" "));
+    if (!problems.length) lastValid = { ...overrides };
     const t = worth(inputs(overrides)).text;
     setText($("dc-year"), t.year);
     setText($("dc-detail"), `labour saved with ${t.cells} cells on the night shift, gross, before cell costs`);

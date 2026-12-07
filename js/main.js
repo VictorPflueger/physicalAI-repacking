@@ -11,8 +11,8 @@ import { buildShowcase, STEP_IDS, stepById, flowOf } from "./story.js";
 import { buildTimeline, stateAt } from "./timeline.js";
 import { fillFigures, figuresOf, createFlow, liveFlow, createPallet, updateFigures, setModelFigure, renderStory, renderLog, setTurn, setClaim, createYourDc } from "./view.js";
 
-/** How long the night takes to run on to the next step's moment after Next: the long stretch to 06:00 gets more. */
-const RUN_MS = [3500, 3500, 3500, 5000, 0];
+/** How long the night takes to run on to step i's moment after Next: the long stretch to 06:00 gets more. */
+const RUN_MS = [0, 3500, 3500, 5000, 0];
 /** Between two items the stations change at most this often, so a name can be read. */
 const FLOW_EVERY_MS = 650;
 /** Where Next is all that is left, it draws the eye after this long without a click or a key. */
@@ -49,11 +49,15 @@ async function boot() {
    * The night on screen: its step and time, the answer at 23:10 and its log, and the furthest step reached
    * (a step beyond it is disabled). run is the night running on to the step's moment after Next.
    */
-  const state = { index: 0, t: 0, decision: null, log: [], reached: 0, flowAt: 0, flowRows: null };
+  const state = { index: 0, t: 0, decision: null, log: [], reached: 0, drawnT: 0, flowAt: 0, flowRows: null };
   const run = { raf: 0, from: 0, to: 0, start: 0, ms: 0, index: -1 };
 
   /** 23:10 before the answer: Next can't pass it. */
   const waits = (i = state.index) => i === ASKS && !state.decision;
+  /** Whether step i can be shown from where the page stands: no further than one past the furthest step
+   * reached, and never past an open question at 23:10 from a step before it (a link to a later step
+   * shows that step, but going back to 23:10 asks again). */
+  const canShow = (i) => i <= state.reached + (waits() ? 0 : 1) && !(i > ASKS && state.index <= ASKS && !state.decision);
   const covered = () => !!document.querySelector("dialog[open]");
   const running = () => run.raf !== 0;
 
@@ -63,6 +67,7 @@ async function boot() {
    * step's own moment, with the stations saying what the step is about; otherwise the last unit through. */
   function drawNight(t, { moment }) {
     const s = stateAt(timeline, t);
+    state.drawnT = t;
     $("clock").textContent = s.clock;
     updateFigures(s, F);
     const step = steps[state.index];
@@ -86,7 +91,7 @@ async function boot() {
       b.li.classList.toggle("vc-step--current", i === state.index);
       b.li.classList.toggle("vc-step--done", i < state.index);
       b.li.dataset.waits = String(waits(i));
-      b.button.disabled = i > state.reached;
+      b.button.disabled = i !== state.index && (i > state.reached || !canShow(i));
       if (i === state.index) { b.button.setAttribute("aria-current", "step"); b.li.setAttribute("aria-current", "step"); }
       else { b.button.removeAttribute("aria-current"); b.li.removeAttribute("aria-current"); }
     });
@@ -99,7 +104,7 @@ async function boot() {
     const step = steps[i];
     const next = steps[i + 1];
     const back = i > 0 ? [{ id: "back", label: "Back", icon: "chevron-left", kind: "ghost", onClick: () => goTo(i - 1, { how: "click" }) }] : [];
-    if (running()) return { ask: `The night runs on to ${step.clock}.`, actions: [...back, nextAction(i, next)] };
+    if (running()) return { ask: `The night runs on to ${step.clock}.`, actions: [...back, ...(next && canShow(i + 1) ? [nextAction(i, next)] : [])] };
     if (waits(i)) {
       return { ask: step.ask, actions: [
         ...back,
@@ -112,7 +117,7 @@ async function boot() {
       return { ask: step.askIf, actions: [
         ...back,
         nextAction(i, next),
-        { ...chosen, kind: "secondary", pressed: true, onClick: () => {} },
+        { ...chosen, id: `${chosen.id}-chosen`, kind: "secondary", pressed: true, onClick: () => {} },
         { id: "undo", label: "Undo", kind: "ghost", onClick: undo }
       ] };
     }
@@ -134,7 +139,8 @@ async function boot() {
   function nudge(on) {
     $("next")?.classList.toggle("vc-attention", on);
     clearTimeout(idle);
-    if (!on && !waits() && state.index < last && !running()) idle = setTimeout(() => { if (!covered()) nudge(true); }, NUDGE_MS);
+    // Under an open dialog the six seconds start again, so the ring still comes once it closes.
+    if (!on && !waits() && state.index < last && !running()) idle = setTimeout(() => nudge(!covered()), NUDGE_MS);
   }
   /** A click or a key starts the six seconds again. */
   for (const type of ["pointerdown", "keydown"]) document.addEventListener(type, () => nudge(false), { capture: true, passive: true });
@@ -148,8 +154,9 @@ async function boot() {
    */
   function goTo(index, { how = "click" } = {}) {
     index = Math.max(0, Math.min(last, index));
-    if (index > state.reached + (waits() ? 0 : 1) && how !== "code") return;
-    const from = state.t;
+    if (how !== "code" && !canShow(index)) return;
+    // A Next pressed while the night still runs goes on from the time on screen, so the clock never jumps.
+    const from = running() ? state.drawnT : state.t;
     stopRun();
     state.index = index;
     state.reached = Math.max(state.reached, index);
@@ -158,7 +165,7 @@ async function boot() {
     renderStory(step, { decision: state.decision });
     if (step.id === "your-dc") setClaim([step.claim[0], site.year, step.claim[2]]);
     renderLog(state.log, step.id === "asks" || step.id === "result");
-    const ms = how === "next" && !reducedMotion() && step.t > from ? RUN_MS[index - 1] : 0;
+    const ms = how === "next" && !reducedMotion() && step.t > from ? RUN_MS[index] : 0;
     if (ms) startRun(from, step.t, ms, index);
     else drawNight(state.t, { moment: true });
     drawSteps();
@@ -216,6 +223,7 @@ async function boot() {
     setModelFigure(F, { seen: true, decision: choice, marked: choice === "confirm" });
     drawSteps();
     drawTurn();
+    $("next")?.focus({ preventScroll: true });
     ui.announce.textContent = step.decision[choice];
   }
 
