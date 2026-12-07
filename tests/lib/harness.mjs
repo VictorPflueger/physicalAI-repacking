@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readFile, mkdir } from "node:fs/promises";
+import { existsSync } from "node:fs";
 
 /** The app folder: the parent of tests/. */
 export const APP_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -70,11 +71,13 @@ export async function serveStatic(root, port) {
       res.writeHead(404); res.end("not found");
     }
   });
-  await new Promise((resolve, reject) => {
+  // The suite's own port, or any free one when another suite already serves on it.
+  const listen = (p) => new Promise((resolve, reject) => {
     server.once("error", reject);
-    server.listen(port, "127.0.0.1", resolve);
+    server.listen(p, "127.0.0.1", resolve);
   });
-  return { base: `http://127.0.0.1:${port}/`, blockLocal, close: () => new Promise((r) => server.close(r)) };
+  await listen(port).catch((err) => { if (err.code !== "EADDRINUSE") throw err; return listen(0); });
+  return { base: `http://127.0.0.1:${server.address().port}/`, blockLocal, close: () => new Promise((r) => server.close(r)) };
 }
 
 /** Console noise that blocked external requests cause in every test. */
@@ -82,3 +85,8 @@ export const NETWORK_NOISE = /Failed to load resource|net::ERR_|ERR_BLOCKED_BY_C
 
 /** The windows the layout is tested in: a 1080p projector, a 1366 laptop, a 1280 × 720 share. */
 export const VIEWPORTS = [[1920, 1080], [1366, 768], [1280, 720]];
+
+/** The ViciDesign checkout the suites read Vici's checks from: VICI_DIR, or ../ViciDesign beside the app. */
+export function viciDir() {
+  return [process.env.VICI_DIR, path.resolve(APP_ROOT, "..", "ViciDesign")].filter(Boolean).find((d) => existsSync(path.join(d, "scripts", "lib", "storage.mjs"))) || null;
+}

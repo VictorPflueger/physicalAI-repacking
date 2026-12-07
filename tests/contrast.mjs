@@ -1,7 +1,7 @@
 // Contrast: every visible text meets WCAG 2.2 AA (4.5:1, large text 3:1) against what is painted
 // behind it, in the light and the dark theme, at 1920 × 1080 and 1280 × 720: the five steps (the
-// decision answered and unanswered, with the bar under the story asking or done), the night playing,
-// and the guide's first and last chapters.
+// decision answered and unanswered, the decision bar asking or naming the next step), the night running
+// on after Next, and the guide's first and last chapters.
 // The measure is tests/lib/contrast.mjs; it first proves itself on a planted page.
 // Usage: NODE_PATH="$(npm root -g)" node tests/contrast.mjs
 import { APP_ROOT, launchBrowser, serveStatic } from "./lib/harness.mjs";
@@ -42,14 +42,12 @@ try {
       await measure("guide, the talk track");
       await page.keyboard.press("Escape");
       for (const id of IDS) {
-        await page.click(`#steps [data-step="${id}"] button`);
+        await page.waitForFunction(() => !window.repackPilot.run.raf, null, { timeout: 10000 });
         await measure(id);
         if (id === "asks") { await page.click("#confirm"); await measure("asks, confirmed"); }
+        if (id === "learns") { await page.click("#next"); await page.waitForTimeout(900); await measure("the night running"); continue; }
+        if (id !== "your-dc") await page.click("#next");
       }
-      await page.click('#steps [data-step="plan"] button');
-      await page.click("#play");
-      await page.waitForFunction(() => document.getElementById("clock").textContent > "22:00", null, { timeout: 12000 });
-      await measure("playing");
       check(measured > 400 && !below.length, `${width} × ${height} ${theme}: ${measured} texts measured in 10 states${below.length ? `; below AA: ${[...new Set(below)].slice(0, 8).join(" | ")}` : ", all at AA or better"}`);
       await ctx.close();
     }

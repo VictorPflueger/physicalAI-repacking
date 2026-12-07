@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-GB">
+<html lang="en-GB" data-vc-theme-default="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,59 +9,237 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="Repack Pilot shows one night shift in a grocery distribution centre: a robot cell that works from a model of every item repacks 3,000 units for 12 stores, learns, asks a person, and cuts labour per 1,000 units from €89.50 to €32.49.">
+  <meta name="version" content="1.0.0">
   <title>Repack Pilot · Physical AI showcase</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="vici/dist/vici.min.css">
   <link rel="stylesheet" href="css/app.css">
-  <script src="js/theme.js"></script>
+  <script src="vici/dist/vici-theme.js"></script>
   <script src="vici/dist/vici.js" defer></script>
   <script src="data/world.js" defer></script>
   <script type="module" src="js/main.js"></script>
 </head>
-<body class="app-shell">
-  <a class="vc-skip-link" href="#story">Skip to the story</a>
+<body class="vc-screen">
+  <a class="vc-skip-link" href="#main">Skip to the night</a>
 
-  <header class="app-header">
-    <div class="brand">
-      <span class="vc-cell vc-cell--teal" aria-hidden="true"><span class="vc-icon vc-icon--layers"></span></span>
-      <span class="brand-name">Repack Pilot</span>
+  <!-- Loading screen: removed by js/main.js once the night is simulated. Opened from disk (file://), where
+       browsers block program modules, it stays and says what to do. -->
+  <div id="boot" class="boot" data-state="loading">
+    <div class="boot-card">
+      <p class="boot-brand"><span class="vc-icon vc-icon--layers vc-icon--xl" aria-hidden="true"></span>Repack Pilot</p>
+      <p class="boot-status" role="status"><span class="vc-spinner" aria-hidden="true"></span><span id="boot-status">Simulating tonight's 3,000 units…</span></p>
+      <p id="boot-detail" class="vc-alert vc-alert--danger boot-detail" hidden></p>
+      <p class="boot-help">Still on this screen? Serve the folder over http, for example with <code>python3 -m http.server 8000</code>, and open <code>http://localhost:8000</code>. Browsers don't run its modules from a file.</p>
     </div>
+  </div>
 
-    <div class="header-actions">
+  <header class="vc-header">
+    <div class="vc-header__inner">
+      <span class="vc-header__brand"><span class="vc-icon vc-icon--layers" aria-hidden="true"></span>Repack Pilot</span>
       <span class="vc-tooltip-anchor">
-        <span class="vc-tag vc-tag--lg mode-tag" tabindex="0" aria-describedby="tip-mode">SIMULATION</span>
-        <span class="vc-tooltip vc-tooltip--bottom" role="tooltip" id="tip-mode">A scripted replay of the agent on a simulated robot cell. An engine computes every hour and euro.</span>
+        <span class="vc-tag vc-tag--lg" tabindex="0" aria-describedby="tip-mode">SIMULATION</span>
+        <span class="vc-tooltip vc-tooltip--bottom" role="tooltip" id="tip-mode">A simulated robot cell and a scripted replay of its agent. An engine computes every hour and euro.</span>
       </span>
-      <button type="button" class="vc-button vc-button--secondary" data-vc-guide-open="guide"><span class="vc-icon vc-icon--info" aria-hidden="true"></span>How it works</button>
-      <span class="vc-tooltip-anchor">
-        <button type="button" class="vc-icon-button" data-vc-theme-toggle aria-labelledby="tip-theme"><span class="vc-icon vc-icon--moon vc-when-light" aria-hidden="true"></span><span class="vc-icon vc-icon--sun vc-when-dark" aria-hidden="true"></span></button>
-        <span class="vc-tooltip vc-tooltip--bottom" role="tooltip" id="tip-theme">Dark or light theme</span>
-      </span>
-    </div>
-
-    <div class="kpis" role="group" aria-label="Key figures">
-      <div class="kpi kpi--value vc-stat" data-vc-kpi="Labour per 1,000 units">
-        <p class="vc-stat__label">Labour per 1,000 units</p>
-        <p class="vc-stat__value kpi-value"><span class="kpi-from" data-fig="manual">€89.50</span><span class="vc-icon vc-icon--arrow-right kpi-arrow" aria-hidden="true"></span><span class="vc-visually-hidden"> to </span><span data-fig="hybrid">€32.49</span></p>
-        <p class="vc-stat__note kpi-note">by hand, then with the cell: <span data-fig="saving">−64&nbsp;%</span></p>
-      </div>
-      <div class="kpi vc-stat" id="kpi-decision" data-vc-kpi="Detection → decision">
-        <p class="vc-stat__label">Detection → decision</p>
-        <p class="vc-stat__value kpi-value"><span data-fig="decision-time">&lt;&nbsp;1&nbsp;s</span></p>
-        <p class="vc-stat__note kpi-note" id="decision-note">scale and camera check every unit</p>
-      </div>
-      <div class="kpi vc-stat" id="kpi-orders" data-vc-kpi="Store orders on time">
-        <p class="vc-stat__label">Store orders on time</p>
-        <p class="vc-stat__value kpi-value"><span id="orders-ready">0</span><span class="kpi-of"> of <span data-fig="stores">12</span></span></p>
-        <p class="vc-stat__note kpi-note" id="orders-note">first truck at <span data-fig="first-truck">01:35</span></p>
+      <ol class="vc-stepper steps" id="steps" aria-label="The night">
+        <li class="vc-step" data-step="plan"><button type="button" class="vc-step__button"><span class="vc-step__marker">1</span><span class="vc-step__label">The plan<span class="vc-step__hint">22:00</span></span></button></li>
+        <li class="vc-step" data-step="learns"><button type="button" class="vc-step__button"><span class="vc-step__marker">2</span><span class="vc-step__label">It learns<span class="vc-step__hint" data-fig="learns-at">22:17</span></span></button></li>
+        <li class="vc-step" data-step="asks"><button type="button" class="vc-step__button"><span class="vc-step__marker">3</span><span class="vc-step__label">It asks<span class="vc-step__hint" data-fig="asks-at">23:10</span></span></button></li>
+        <li class="vc-step" data-step="result"><button type="button" class="vc-step__button"><span class="vc-step__marker">4</span><span class="vc-step__label">The result<span class="vc-step__hint" data-fig="end-at">06:00</span></span></button></li>
+        <li class="vc-step" data-step="your-dc"><button type="button" class="vc-step__button"><span class="vc-step__marker">5</span><span class="vc-step__label">Your site<span class="vc-step__hint">the business case</span></span></button></li>
+      </ol>
+      <div class="vc-header__actions">
+        <button type="button" class="vc-button vc-button--secondary vc-button--sm" data-vc-guide-open="guide"><span class="vc-icon vc-icon--info" aria-hidden="true"></span>How it works</button>
+        <span class="vc-tooltip-anchor">
+          <button type="button" class="vc-icon-button" data-vc-theme-toggle aria-labelledby="tip-theme"><span class="vc-icon vc-icon--moon vc-when-light" aria-hidden="true"></span><span class="vc-icon vc-icon--sun vc-when-dark" aria-hidden="true"></span></button>
+          <span class="vc-tooltip vc-tooltip--bottom" role="tooltip" id="tip-theme">Dark or light theme</span>
+        </span>
       </div>
     </div>
   </header>
 
-  <!-- What the page shows and that its retailer is fictional, with the byline beside it: Vici's strip
-       under the header of a single-screen app. -->
-  <div class="intro">
-    <p class="intro-text">A simulated robot cell repacks one night's store orders for a fictional grocery retailer, and asks you about what it doesn't know.</p>
+  <main class="vc-screen__main" id="main" tabindex="-1">
+    <section class="vc-screen__head" aria-label="This step">
+      <div>
+        <h1 class="vc-claim" id="claim" tabindex="-1">Tonight a robot cell repacks <mark>3,000 units</mark> for 12 stores.</h1>
+        <p>A simulated robot cell repacks a fictional grocer's store orders overnight, and asks you about what it doesn't know.</p>
+      </div>
+      <div class="vc-figures" role="group" aria-label="Key figures">
+        <div class="vc-stat" id="kpi-labour" data-vc-kpi="Labour per 1,000 units">
+          <p class="vc-stat__label">Labour per 1,000 units</p>
+          <p class="vc-stat__value"><span data-fig="hybrid">€32.49</span></p>
+          <p class="vc-stat__note">with the cell; <span data-fig="manual">€89.50</span> by hand, <span data-fig="saving">−64&nbsp;%</span></p>
+        </div>
+        <div class="vc-stat" id="kpi-decision" data-vc-kpi="Detection → decision">
+          <p class="vc-stat__label">Detection → decision</p>
+          <p class="vc-stat__value"><span data-fig="decision-time">&lt;&nbsp;1&nbsp;s</span></p>
+          <p class="vc-stat__note" id="decision-note">scale and camera check every unit</p>
+        </div>
+        <div class="vc-stat" id="kpi-orders" data-vc-kpi="Store orders on time">
+          <p class="vc-stat__label">Store orders on time</p>
+          <p class="vc-stat__value"><span id="orders-ready">0</span><span class="vc-stat__unit">of <span data-fig="stores">12</span></span></p>
+          <p class="vc-stat__note" id="orders-note">first truck at <span data-fig="first-truck">01:35</span></p>
+        </div>
+        <button type="button" class="vc-stat" id="kpi-model" data-vc-kpi="Items the robot knows" aria-controls="exhibit-pallet">
+          <span class="vc-stat__label">Items the robot knows</span>
+          <span class="vc-stat__value"><span data-fig="items">24</span><span class="vc-stat__unit">items</span></span>
+          <span class="vc-stat__note" id="model-note">weight, size and grip of each</span>
+        </button>
+      </div>
+    </section>
+
+    <div class="vc-screen__body" role="region" aria-label="Exhibits">
+      <section class="stage" data-vc-panel aria-labelledby="stage-label">
+        <div class="stage-head">
+          <p class="vc-panel-label" id="stage-label">The robot cell</p>
+          <p class="stage-clock vc-tabular"><span class="vc-icon vc-icon--clock" aria-hidden="true"></span><span class="vc-visually-hidden">Night clock </span><span id="clock">22:00</span></p>
+        </div>
+        <figure class="vc-exhibit" id="exhibit-flow">
+          <figcaption><span class="vc-exhibit__no" data-exhibit="1">Exhibit 1.1</span>One item's way through the cell, at this moment</figcaption>
+          <ol class="flow" id="flow"></ol>
+          <p class="vc-exhibit__source">Source: the night simulated in this page, unit by unit and seeded; the cell, its camera and its scale are simulated.</p>
+        </figure>
+        <figure class="vc-exhibit" id="exhibit-pallet" tabindex="-1">
+          <figcaption><span class="vc-exhibit__no" data-exhibit="2">Exhibit 1.2</span>Tonight's pallet: <span id="units-done">0</span> of <span data-fig="units">3,000</span> units repacked</figcaption>
+          <ul class="legend" aria-label="Legend">
+            <li><span class="vc-icon vc-icon--gripper" aria-hidden="true"></span>for the robot</li>
+            <li><span class="vc-icon vc-icon--user" aria-hidden="true"></span>for people</li>
+            <li><span class="legend-mark legend-mark--learn" aria-hidden="true"></span>learned tonight</li>
+            <li><span class="legend-mark legend-mark--unknown" aria-hidden="true"></span>not in the model</li>
+          </ul>
+          <ul class="pallet" id="pallet" aria-label="Items on tonight's pallet"></ul>
+          <p class="vc-exhibit__source">Source: the fictional retailer's item master, <span data-fig="items">24</span> synthetic items, and tonight's synthetic store orders.</p>
+        </figure>
+      </section>
+
+      <section class="story" id="story" data-vc-panel aria-labelledby="story-label">
+        <p class="vc-panel-label" id="story-label">What the agent does</p>
+        <p class="story-relation" id="relation" data-vc-relation>Left, the robot cell at the time on the clock; right, what its agent says and what you decide.</p>
+        <p class="story-text" id="story-text"></p>
+        <figure class="vc-exhibit compare" id="compare" hidden>
+          <figcaption><span class="vc-exhibit__no">Exhibit 4.3</span>Labour tonight for the same units, in hours and euros</figcaption>
+          <div class="vc-bars" id="compare-bars" role="img" aria-label="Labour tonight">
+            <div class="vc-bars__row" data-kind="hand"><span class="vc-bars__label">By hand</span><span class="vc-bars__track"><span class="vc-bars__bar"></span></span><span class="vc-bars__value vc-tabular" id="compare-hand"></span></div>
+            <div class="vc-bars__row is-point" data-kind="cell"><span class="vc-bars__label">With the cell</span><span class="vc-bars__track"><span class="vc-bars__bar"></span></span><span class="vc-bars__value vc-tabular" id="compare-cell"></span></div>
+          </div>
+          <p class="compare-saving vc-tabular" id="compare-saving"></p>
+          <p class="vc-exhibit__source">Source: the night's unit log, priced by the engine at <span data-fig="c">€35.80</span> an hour (Eurostat) and <span data-fig="r_m">400</span> picks an hour by hand.</p>
+        </figure>
+
+        <form class="your-dc" id="your-dc" hidden novalidate>
+          <div class="dc-inputs">
+            <div class="vc-field">
+              <label class="vc-label" for="dc-units">Units repacked a year</label>
+              <input class="vc-input vc-tabular" id="dc-units" name="N" inputmode="numeric" autocomplete="off" value="6,000,000">
+            </div>
+            <div class="vc-field">
+              <label class="vc-label" for="dc-cost">Labour, € an hour</label>
+              <input class="vc-input vc-tabular" id="dc-cost" name="c" inputmode="decimal" autocomplete="off" value="35.80">
+            </div>
+            <div class="vc-field">
+              <label class="vc-label" for="dc-rate">Picks an hour by hand</label>
+              <input class="vc-input vc-tabular" id="dc-rate" name="r_m" inputmode="numeric" autocomplete="off" value="400">
+            </div>
+          </div>
+          <p class="vc-help dc-error" id="dc-error" role="alert" hidden></p>
+          <div class="dc-result">
+            <p class="dc-year vc-tabular"><strong id="dc-year">€342,069</strong> a year</p>
+            <button type="button" class="vc-button vc-button--ghost" id="dc-reset">Reset</button>
+          </div>
+          <p class="dc-detail vc-tabular" id="dc-detail">labour saved with 4.2 cells on the night shift, gross, before cell costs</p>
+          <dl class="dc-facts vc-tabular">
+            <div><dt>Labour per 1,000 units</dt><dd id="dc-per1000">€89.50 by hand, €32.49 with the cell</dd></div>
+            <div><dt>A cell pays while it costs less than</dt><dd id="dc-break-even">€40.72 an operating hour</dd></div>
+          </dl>
+          <p class="dc-next">Next step: a pilot cell in shadow mode. The agent proposes, your shift lead decides, and you measure how often they agree before it gets more autonomy.</p>
+        </form>
+
+        <div class="vc-callout vc-callout--ai agent" id="agent">
+          <span class="vc-callout__cell" aria-hidden="true"><span class="vc-icon vc-icon--sparkle"></span></span>
+          <div class="vc-callout__body"><p class="vc-callout__title">The agent, in its scripted words</p><p id="agent-text"></p></div>
+        </div>
+        <p class="decision-outcome" id="decision-outcome" hidden></p>
+
+        <details class="log" id="log" hidden><summary id="log-summary">Decision log</summary><ol id="log-list"></ol></details>
+      </section>
+    </div>
+
+    <!-- The decision bar: in words what to decide or what comes next, and its one primary action. Nothing
+         moves on by itself; the night runs on to the next moment only when Next is pressed. -->
+    <div class="vc-turn" role="region" aria-label="Your turn" id="turn">
+      <p class="vc-turn__text"><strong class="vc-turn__title">Your turn</strong><span id="turn-ask" aria-live="polite"></span></p>
+      <div class="turn-actions" id="turn-actions"></div>
+    </div>
+    <p class="vc-visually-hidden" id="announce" aria-live="polite"></p>
+
+    <!-- How it works: Vici's guide. vici.js builds the chapter rail and opens it once per browser tab;
+         ?guide=0 keeps it closed, ?guide=present opens the talk track. Every figure in it is the engine's
+         or the night's, and js/main.js writes them again from the same sources (tests/figures.mjs). -->
+    <dialog class="vc-dialog vc-guide" id="guide" aria-labelledby="guide-title" data-vc-guide data-vc-guide-auto data-vc-guide-count="{n} of {total}" data-vc-guide-rail="Chapters">
+      <header class="vc-dialog__header">
+        <h2 class="vc-dialog__title" id="guide-title">How the showcase works</h2>
+        <button type="button" class="vc-icon-button" data-vc-close aria-label="Close"><span class="vc-icon vc-icon--close" aria-hidden="true"></span></button>
+      </header>
+      <div class="vc-guide__chapters">
+        <section class="vc-guide__chapter" data-vc-chapter="what" data-vc-nav="What it does">
+          <h3>A robot cell repacks <span data-fig="units">3,000</span> units for <span data-fig="stores">12</span> stores overnight</h3>
+          <p class="vc-guide__lead">One night shift in a grocery distribution centre: an AI agent plans it, a robot cell repacks mixed pallets into store orders, and people take the rest. For heads of warehouse operations asking what a cell is worth.</p>
+          <div class="vc-table-wrap"><table class="vc-table vc-table--compact">
+            <caption>Tonight at the fictional Ruhrkorb distribution centre in Unna</caption>
+            <tbody>
+              <tr><th scope="row">Units to repack</th><td class="vc-num" data-fig="units">3,000</td></tr>
+              <tr><th scope="row">Store orders</th><td class="vc-num"><span data-fig="stores">12</span>, first truck at <span data-fig="first-truck">01:35</span></td></tr>
+              <tr><th scope="row">For the robot</th><td class="vc-num"><span data-fig="robot-units">2,100</span> units</td></tr>
+              <tr><th scope="row">For people</th><td class="vc-num"><span data-fig="people-units">900</span> units it may not grip</td></tr>
+            </tbody>
+          </table></div>
+        </section>
+        <section class="vc-guide__chapter" data-vc-chapter="how" data-vc-nav="How it works">
+          <h3>The robot works from a model of every item</h3>
+          <p class="vc-guide__lead">The world model knows each item's weight, size and grip, and camera and scale check every pick against it. It learns what differs and asks a person about the rest.</p>
+          <div class="vc-table-wrap"><table class="vc-table vc-table--compact">
+            <caption>The key figures at the top right</caption>
+            <thead><tr><th scope="col">Figure</th><th scope="col">What it measures</th><th scope="col" class="vc-num">Tonight</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Labour per 1,000 units</th><td>Labour cost of repacking, with the cell and by hand</td><td class="vc-num"><span data-fig="manual">€89.50</span> by hand, <span data-fig="hybrid">€32.49</span> with the cell</td></tr>
+              <tr><th scope="row">Detection → decision</th><td>How fast the cell acts on a reading its model didn't expect</td><td class="vc-num"><span data-fig="decision-time">&lt;&nbsp;1&nbsp;s</span>, both catches</td></tr>
+              <tr><th scope="row">Store orders on time</th><td>Orders ready before their truck leaves</td><td class="vc-num"><span data-fig="on-time">12</span> of <span data-fig="stores">12</span></td></tr>
+              <tr><th scope="row">Items the robot knows</th><td>Items whose weight, size and grip it knows; your confirmation adds one</td><td class="vc-num"><span data-fig="items">24</span>, then <span data-fig="items-confirmed">25</span></td></tr>
+            </tbody>
+          </table></div>
+        </section>
+        <section class="vc-guide__chapter" data-vc-chapter="real" data-vc-nav="What is real">
+          <h3>The cell is simulated, the arithmetic is real</h3>
+          <p class="vc-guide__lead">Ruhrkorb, its stores and its robot cell are invented, and the agent's words are a scripted replay of its run. An engine computes every hour and euro as the night plays in your browser.</p>
+          <div class="vc-table-wrap"><table class="vc-table vc-table--compact">
+            <caption>Where the figures come from</caption>
+            <tbody>
+              <tr><th scope="row">Simulated</th><td>The robot cell, its camera and scale, the warehouse system, the retailer and its stores.</td></tr>
+              <tr><th scope="row">Sourced</th><td><span data-fig="r_m">400</span> picks an hour by hand (Fraunhofer Institute for Material Flow and Logistics) and <span data-fig="c">€35.80</span> an hour of labour (Eurostat).</td></tr>
+              <tr><th scope="row">Assumed</th><td>The robot may take <span data-fig="s">70&nbsp;%</span> of units, grasps <span data-fig="p">91&nbsp;%</span> of them and tries <span data-fig="r_c">500</span> an hour.</td></tr>
+            </tbody>
+          </table></div>
+        </section>
+        <section class="vc-guide__chapter" data-vc-chapter="present" data-vc-nav="How to present">
+          <h3>Show it in five minutes</h3>
+          <p class="vc-guide__lead">Five steps, five minutes in all. The page waits on every step until you press Next.</p>
+          <ol class="vc-guide__path">
+            <li><strong><span data-fig="plan-at">22:00</span> The plan: point at the four figures.</strong> <span class="vc-guide__say">“What the cell saves, how fast it reacts, whether trucks leave on time, what the robot knows.”</span> <span class="vc-guide__time">1 min</span></li>
+            <li><strong><span data-fig="learns-at">22:17</span> It learns.</strong> <span class="vc-guide__say">“The scale weighs <span data-fig="jar-new">400&nbsp;g</span>, not <span data-fig="jar-old">200&nbsp;g</span>: the model learns it in under a second.”</span> <span class="vc-guide__time">1 min</span></li>
+            <li><strong><span data-fig="asks-at">23:10</span> It asks: press Confirm entry.</strong> <span class="vc-guide__say">“Its <span data-fig="unknown-units">6</span> units go to a person; confirmed, the robot knows <span data-fig="items-confirmed">25</span> items.”</span> <span class="vc-guide__time">1 min</span></li>
+            <li><strong><span data-fig="end-at">06:00</span> The result.</strong> <span class="vc-guide__say">“<span data-fig="on-time">12</span> of <span data-fig="stores">12</span> store orders on time, with <span data-fig="labour-h">2.74&nbsp;h</span> of labour instead of <span data-fig="by-hand-h">7.52&nbsp;h</span> by hand.”</span> <span class="vc-guide__time">1 min</span></li>
+            <li><strong>Your site: type their yearly volume.</strong> <span class="vc-guide__say">“Your yearly saving before cell costs. The next step: a pilot cell in shadow mode.”</span> <span class="vc-guide__time">1 min</span></li>
+          </ol>
+        </section>
+      </div>
+      <footer class="vc-dialog__footer vc-guide__footer">
+        <span class="vc-guide__count"></span>
+        <button type="button" class="vc-button vc-button--ghost" data-vc-guide-back><span class="vc-icon vc-icon--chevron-left" aria-hidden="true"></span>Back</button>
+        <button type="button" class="vc-button" data-vc-guide-next data-vc-guide-done="Start">Next<span class="vc-icon vc-icon--chevron-right" aria-hidden="true"></span></button>
+      </footer>
+    </dialog>
+  </main>
+
+  <footer class="vc-screen__foot">
     <p class="vc-byline">
       <span class="vc-byline__label">Built by</span>
       <a class="vc-byline__person" href="https://www.linkedin.com/in/victorpflueger" rel="author noopener" target="_blank">
@@ -71,181 +249,11 @@
         <span class="vc-visually-hidden"> on LinkedIn (opens in a new tab)</span>
       </a>
       <span class="vc-tooltip-anchor">
-        <a class="vc-byline__icon" href="https://victorpflueger.github.io/VIP/index.html" rel="author noopener" target="_blank" aria-label="Victor Pflüger's website (opens in a new tab)"><span class="vc-icon vc-icon--globe-hex" aria-hidden="true"></span></a>
-        <span class="vc-tooltip vc-tooltip--bottom" aria-hidden="true">Website</span>
+        <a class="vc-byline__icon" href="https://victorpflueger.github.io/VIP/index.html" rel="author noopener" target="_blank" aria-label="Victor Pflüger's website (opens in a new tab)"><span class="vc-icon vc-icon--globe" aria-hidden="true"></span></a>
+        <span class="vc-tooltip" aria-hidden="true">Website</span>
       </span>
     </p>
-  </div>
-
-  <nav class="player" aria-label="Talk track">
-    <button type="button" class="vc-button vc-button--secondary play" id="play" data-state="play"><span class="vc-icon vc-icon--play" aria-hidden="true"></span><span class="play-text">Play</span></button>
-    <ol class="vc-stepper steps" id="steps">
-      <li class="vc-step" data-step="plan"><button type="button" class="vc-step__button"><span class="vc-step__marker" aria-hidden="true">1</span><span class="vc-step__label">The plan<span class="vc-step__hint">22:00</span></span></button></li>
-      <li class="vc-step" data-step="learns"><button type="button" class="vc-step__button"><span class="vc-step__marker" aria-hidden="true">2</span><span class="vc-step__label">It learns<span class="vc-step__hint" data-fig="learns-at">22:17</span></span></button></li>
-      <li class="vc-step" data-step="asks"><button type="button" class="vc-step__button"><span class="vc-step__marker" aria-hidden="true">3</span><span class="vc-step__label">It asks<span class="vc-step__hint" data-fig="asks-at">23:10</span></span></button></li>
-      <li class="vc-step" data-step="result"><button type="button" class="vc-step__button"><span class="vc-step__marker" aria-hidden="true">4</span><span class="vc-step__label">The result<span class="vc-step__hint">06:00</span></span></button></li>
-      <li class="vc-step" data-step="your-dc"><button type="button" class="vc-step__button"><span class="vc-step__marker" aria-hidden="true">5</span><span class="vc-step__label">Your DC<span class="vc-step__hint">the business case</span></span></button></li>
-    </ol>
-  </nav>
-
-  <p class="vc-visually-hidden" id="announce" aria-live="polite"></p>
-
-  <main class="workspace">
-    <section class="stage" aria-labelledby="stage-title">
-      <div class="stage-head">
-        <h2 id="stage-title">The robot's world model</h2>
-        <p class="stage-clock vc-tabular"><span class="vc-icon vc-icon--clock" aria-hidden="true"></span><span class="vc-visually-hidden">Night clock </span><span id="clock">22:00</span></p>
-      </div>
-      <ol class="flow" id="flow" aria-label="One item's way through the cell"></ol>
-      <div class="pallet-head">
-        <div class="pallet-title">
-          <h3>Tonight's pallet</h3>
-          <p class="pallet-count vc-tabular"><span id="units-done">0</span> of <span data-fig="units">3,000</span> units repacked</p>
-        </div>
-        <ul class="legend" aria-label="Legend">
-          <li class="legend-who"><span class="vc-icon vc-icon--gripper" aria-hidden="true"></span>the robot</li>
-          <li class="legend-who"><span class="vc-icon vc-icon--user" aria-hidden="true"></span>people</li>
-          <li><span class="legend-mark legend-mark--learn" aria-hidden="true"></span>learned</li>
-          <li><span class="legend-mark legend-mark--unknown" aria-hidden="true"></span>not in the model</li>
-        </ul>
-      </div>
-      <ul class="pallet" id="pallet" aria-label="Items on tonight's pallet"></ul>
-    </section>
-
-    <section class="story" id="story" aria-labelledby="story-title" tabindex="-1">
-      <h2 class="story-title" id="story-title" tabindex="-1">Tonight: 3,000 units for 12 stores</h2>
-      <p class="story-text" id="story-text"></p>
-      <figure class="agent" id="agent">
-        <figcaption><span class="vc-tag vc-tag--feature vc-tag--sm"><span class="vc-icon vc-icon--sparkle" aria-hidden="true"></span>Agent</span></figcaption>
-        <blockquote id="agent-text"></blockquote>
-      </figure>
-      <p class="decision-outcome" id="decision-outcome" hidden></p>
-
-      <div class="compare" id="compare" hidden>
-        <p class="compare-title">Labour tonight</p>
-        <div class="compare-row" data-kind="hand"><span class="compare-label">By hand</span><span class="compare-bar"><span class="compare-fill"></span></span><span class="compare-value vc-tabular" id="compare-hand"></span></div>
-        <div class="compare-row" data-kind="cell"><span class="compare-label">With the cell</span><span class="compare-bar"><span class="compare-fill"></span></span><span class="compare-value vc-tabular" id="compare-cell"></span></div>
-        <p class="compare-saving vc-tabular" id="compare-saving"></p>
-      </div>
-
-      <form class="your-dc" id="your-dc" hidden novalidate>
-        <div class="dc-inputs">
-          <div class="vc-field">
-            <label class="vc-label" for="dc-units">Units repacked a year</label>
-            <input class="vc-input vc-tabular" id="dc-units" name="N" inputmode="numeric" autocomplete="off" value="6,000,000">
-          </div>
-          <div class="vc-field">
-            <label class="vc-label" for="dc-cost">Labour, € an hour</label>
-            <input class="vc-input vc-tabular" id="dc-cost" name="c" inputmode="decimal" autocomplete="off" value="35.80">
-          </div>
-          <div class="vc-field">
-            <label class="vc-label" for="dc-rate">Picks an hour by hand</label>
-            <input class="vc-input vc-tabular" id="dc-rate" name="r_m" inputmode="numeric" autocomplete="off" value="400">
-          </div>
-        </div>
-        <p class="vc-help dc-error" id="dc-error" role="alert" hidden></p>
-        <div class="dc-result">
-          <p class="dc-year vc-tabular"><strong id="dc-year">€342,069</strong> a year</p>
-          <button type="button" class="vc-button vc-button--ghost" id="dc-reset">Reset</button>
-        </div>
-        <p class="dc-detail vc-tabular" id="dc-detail">labour saved with 4.2 cells on the night shift, gross, before cell costs</p>
-        <dl class="dc-facts vc-tabular">
-          <div><dt>Labour per 1,000 units</dt><dd id="dc-per1000">€89.50 by hand, €32.49 with the cell</dd></div>
-          <div><dt>A cell pays while it costs less than</dt><dd id="dc-break-even">€40.72 an operating hour</dd></div>
-        </dl>
-        <p class="dc-next">Next step: a pilot cell in shadow mode. The agent proposes, your shift lead decides, and you measure how often they agree before it gets more autonomy.</p>
-      </form>
-
-      <details class="log" id="log" hidden><summary id="log-summary">Decision log</summary><ol id="log-list"></ol></details>
-
-      <!-- Right under what just happened: in words, what happens next or what to do, with that one
-           action. While Play reads a step, the line along its foot fills (--fill). -->
-      <div class="story-foot">
-        <div class="move" id="move" data-tone="play" role="group" aria-label="What happens next">
-          <p class="move-text" id="move-text"></p>
-          <span class="move-note" id="move-note" aria-hidden="true"></span>
-          <div class="move-actions" id="move-actions"></div>
-          <span class="move-fill" id="move-fill" aria-hidden="true" hidden></span>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- How it works: Vici's guide. vici.js builds the chapter rail and opens it once per browser tab;
-       ?guide=0 keeps it closed, ?guide=present opens the talk track. Every figure in it is the engine's
-       or the night's, and js/main.js writes them again from the same sources (tests/figures.mjs). -->
-  <dialog class="vc-dialog vc-guide" id="guide" aria-labelledby="guide-title" data-vc-guide data-vc-guide-auto data-vc-guide-count="{n} of {total}">
-    <header class="vc-dialog__header">
-      <h2 class="vc-dialog__title" id="guide-title">How the showcase works</h2>
-      <button type="button" class="vc-icon-button" data-vc-close aria-label="Close"><span class="vc-icon vc-icon--close" aria-hidden="true"></span></button>
-    </header>
-    <div class="vc-guide__chapters">
-      <section class="vc-guide__chapter" data-vc-chapter="what" data-vc-nav="What it does">
-        <h3>A robot cell repacks <span data-fig="units">3,000</span> units for <span data-fig="stores">12</span> stores overnight</h3>
-        <p class="vc-guide__lead">One night shift in a grocery DC: an AI agent plans it, a robot cell repacks mixed pallets into store orders, and people take the rest. For heads of DC operations asking what a cell is worth.</p>
-        <div class="vc-table-wrap"><table class="vc-table vc-table--compact">
-          <caption>Tonight at Ruhrkorb DC Unna, fictional</caption>
-          <tbody>
-            <tr><th scope="row">Units to repack</th><td class="vc-num" data-fig="units">3,000</td></tr>
-            <tr><th scope="row">Store orders</th><td class="vc-num"><span data-fig="stores">12</span>, first truck at <span data-fig="first-truck">01:35</span></td></tr>
-            <tr><th scope="row">For the robot</th><td class="vc-num"><span data-fig="robot-units">2,100</span> units</td></tr>
-            <tr><th scope="row">For people</th><td class="vc-num"><span data-fig="people-units">900</span> units it may not grip</td></tr>
-          </tbody>
-        </table></div>
-      </section>
-      <section class="vc-guide__chapter" data-vc-chapter="how" data-vc-nav="How it works">
-        <h3>The robot works from a model of every item</h3>
-        <p class="vc-guide__lead">The world model knows each item's weight, size and grip. Camera and scale check every pick against it; the model learns what clearly differs and asks a person about what it doesn't know.</p>
-        <div class="vc-table-wrap"><table class="vc-table vc-table--compact">
-          <caption>The key figures at the top right</caption>
-          <thead><tr><th scope="col">Figure</th><th scope="col">What it measures</th><th scope="col" class="vc-num">Tonight</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">Labour per 1,000 units</th><td>What the cell saves: labour cost by hand and with the cell</td><td class="vc-num"><span data-fig="manual">€89.50</span> by hand, <span data-fig="hybrid">€32.49</span> with the cell</td></tr>
-            <tr><th scope="row">Detection → decision</th><td>How fast the cell acts when a reading disagrees with its model</td><td class="vc-num"><span data-fig="decision-time">&lt;&nbsp;1&nbsp;s</span> for both catches</td></tr>
-            <tr><th scope="row">Store orders on time</th><td>The service it keeps: orders ready before their truck leaves</td><td class="vc-num"><span data-fig="on-time">12</span> of <span data-fig="stores">12</span></td></tr>
-          </tbody>
-        </table></div>
-      </section>
-      <section class="vc-guide__chapter" data-vc-chapter="real" data-vc-nav="What is real">
-        <h3>The cell is simulated, the arithmetic is real</h3>
-        <p class="vc-guide__lead">Ruhrkorb, its stores and its robot cell are invented. The agent's words are a scripted replay of its run, and an engine computes every hour and euro as the night plays in your browser.</p>
-        <div class="vc-table-wrap"><table class="vc-table vc-table--compact">
-          <caption>Where the figures come from</caption>
-          <tbody>
-            <tr><th scope="row">Simulated</th><td>The robot cell, its camera and scale, the warehouse system, the retailer and its stores.</td></tr>
-            <tr><th scope="row">Sourced</th><td><span data-fig="r_m">400</span> picks an hour by hand (Fraunhofer IML) and <span data-fig="c">€35.80</span> an hour of labour (Eurostat).</td></tr>
-            <tr><th scope="row">Assumed</th><td>The robot may take <span data-fig="s">70&nbsp;%</span> of units, grasps <span data-fig="p">91&nbsp;%</span> of them and tries <span data-fig="r_c">500</span> an hour.</td></tr>
-          </tbody>
-        </table></div>
-      </section>
-      <section class="vc-guide__chapter" data-vc-chapter="present" data-vc-nav="How to present">
-        <h3>Show it in five minutes</h3>
-        <p class="vc-guide__lead">Five steps, five minutes. Play waits for you at 23:10; Space pauses it.</p>
-        <ol class="vc-guide__path">
-          <li><strong><span data-fig="plan-at">22:00</span> The plan: point at the three figures.</strong> <span class="vc-guide__say">“What the cell saves, how fast it reacts, and if every truck leaves on time.”</span> <span class="vc-guide__time">1 min</span></li>
-          <li><strong><span data-fig="learns-at">22:17</span> It learns.</strong> <span class="vc-guide__say">“The scale weighs <span data-fig="jar-new">400&nbsp;g</span>, not <span data-fig="jar-old">200&nbsp;g</span>: the model learns it in under a second.”</span> <span class="vc-guide__time">1 min</span></li>
-          <li><strong><span data-fig="asks-at">23:10</span> It asks: click Confirm entry.</strong> <span class="vc-guide__say">“The robot never picks what it doesn't know: the <span data-fig="unknown-units">6</span> units go to a person at once.”</span> <span class="vc-guide__time">1 min</span></li>
-          <li><strong><span data-fig="end-at">06:00</span> The result.</strong> <span class="vc-guide__say">“<span data-fig="on-time">12</span> of <span data-fig="stores">12</span> store orders on time, with <span data-fig="labour-h">2.74&nbsp;h</span> of labour instead of <span data-fig="by-hand-h">7.52&nbsp;h</span> by hand.”</span> <span class="vc-guide__time">1 min</span></li>
-          <li><strong>Your DC: type their yearly volume.</strong> <span class="vc-guide__say">“Your yearly saving before cell costs. The next step: a pilot cell in shadow mode.”</span> <span class="vc-guide__time">1 min</span></li>
-        </ol>
-      </section>
-    </div>
-    <footer class="vc-dialog__footer vc-guide__footer">
-      <span class="vc-guide__count"></span>
-      <button type="button" class="vc-button vc-button--ghost" data-vc-guide-back><span class="vc-icon vc-icon--chevron-left" aria-hidden="true"></span>Back</button>
-      <button type="button" class="vc-button" data-vc-guide-next data-vc-guide-done="Start">Next<span class="vc-icon vc-icon--chevron-right" aria-hidden="true"></span></button>
-    </footer>
-  </dialog>
-
-  <!-- Boot screen: removed by js/main.js once the night is simulated. Opened from disk (file://), where
-       browsers block program modules, it stays and says what to do. -->
-  <div id="boot" class="boot" data-state="loading">
-    <div class="boot-card">
-      <p class="boot-brand"><span class="vc-cell vc-cell--teal vc-cell--lg" aria-hidden="true"><span class="vc-icon vc-icon--layers"></span></span>Repack Pilot</p>
-      <p class="boot-status" role="status"><span class="vc-spinner" aria-hidden="true"></span><span id="boot-status">Simulating tonight's 3,000 units…</span></p>
-      <p id="boot-detail" class="vc-alert vc-alert--danger boot-detail" hidden></p>
-      <p class="boot-help">Still on this screen? Serve the folder over http, for example with <code>python -m http.server 8000</code>, and open <code>http://localhost:8000</code>. Browsers don't run its modules from a file.</p>
-    </div>
-  </div>
+    <span>Simulated night, fictional retailer, scripted agent: no model is called · 1.0.0</span>
+  </footer>
 </body>
 </html>

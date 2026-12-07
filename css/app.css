@@ -1,410 +1,217 @@
-/* Repack Pilot: the page around Vici (vici/dist/vici.min.css, loaded first).
+/* Repack Pilot: the parts of the page Vici 2.0 doesn't draw itself (vici/dist/vici.min.css, loaded first).
  *
- * Vici sits in cascade layers, so these unlayered rules refine it without !important. They use
- * Vici's semantic tokens only, which switch with the theme. What each colour means (DESIGN.md):
- *   merlot (--vc-accent)   the person: your turn, Confirm entry, your answer, the units a person takes
- *   fjord (--vc-info-*)    what the world model learns from a reading
- *   honey (--vc-warning-*) what the model doesn't know
- *   lilac (--vc-feature-*) the agent's words
- *   success                done: every truck on time
- *   ink                    everything else
+ * The screen is Vici's: the band, the claim and its key figures, the exhibits, the decision bar and the
+ * byline in the screen's foot (vc-screen). These unlayered rules refine Vici's layers without !important,
+ * on its semantic tokens only, so both themes follow. Square corners, flat grounds. What each colour
+ * means (DESIGN.md):
+ *   info      what the world model learns from a reading
+ *   warning   what the model doesn't know
+ *   ink       the point of an exhibit, and everything a person decides
+ *   grey      everything else
+ * A colour marks an exhibit's one point only (is-point); every state also has its words.
  */
 
-:root {
-  --hit: 44px;
-  --fs-kpi: 2rem;
-  --stage-gap: 14px;
-}
+/* ---------------------------------------------------------------- the screen */
 
-/* 15 px at 1280 px wide, about 17 px at 1920 px, following the reader's own text size. */
-html { font-size: clamp(93.75%, 0.48vw + 50%, 112.5%); }
+/* The stage takes the wider column, the agent's panel the narrower, as Vici's 7:5 split does. */
+.vc-screen__body { align-items: stretch; }
+.vc-screen__head .vc-claim { text-wrap: balance; }
+.vc-claim:focus { outline: none; }
+.vc-claim:focus-visible { outline: var(--vc-stroke-focus) solid var(--vc-focus); outline-offset: 4px; }
+.vc-figures .vc-stat__value { font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* The notes wrap in a narrow column, so the claim keeps the width it needs beside four figures. */
+.vc-figures .vc-stat { max-width: 11.5rem; }
+.vc-figures .vc-stat__note { text-wrap: pretty; }
 
-::selection { background: var(--vc-accent-soft); color: var(--vc-on-accent-soft); }
-:is(input, textarea) { caret-color: var(--vc-accent); }
+/* The band holds the five steps with their clock times; the times go where the band is too narrow. */
+.steps.vc-stepper { flex: 1 1 auto; min-width: 0; }
+.steps .vc-step__label { white-space: nowrap; }
+.steps .vc-step__hint { font-variant-numeric: tabular-nums; }
+@media (max-width: 1365.98px) { .steps .vc-step__hint { display: none; } }
 
-.app-shell {
-  height: 100vh;
-  height: 100dvh;
-  overflow: hidden;
-  display: grid;
-  grid-template-rows: auto auto auto minmax(0, 1fr);
-  background: var(--vc-bg);
-  scrollbar-width: thin;
-  scrollbar-color: var(--vc-border) transparent;
-}
-.app-shell * { scrollbar-width: thin; scrollbar-color: var(--vc-border) transparent; }
-.vc-skip-link { position: fixed; z-index: 4000; }
+/* ---------------------------------------------------------------- the stage: the robot cell */
 
-/* ---------------------------------------------------------------- header */
+.stage, .story { display: flex; flex-direction: column; gap: var(--vc-space-4); min-width: 0; }
+.stage-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--vc-space-4); }
+.stage-head .vc-panel-label { margin: 0; }
+.stage-clock { display: inline-flex; align-items: center; gap: var(--vc-space-2); margin: 0; font-family: var(--vc-font-display); font-size: var(--vc-font-size-2xl); font-weight: var(--vc-weight-semibold); line-height: 1; }
+.stage-clock .vc-icon { color: var(--vc-text-muted); }
+.stage .vc-exhibit, .story .vc-exhibit { margin: 0; }
 
-.app-header {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 20px;
-  min-height: 84px;
-  padding: 8px 16px 8px 18px;
-  background: var(--vc-surface);
-  border-bottom: 1px solid var(--vc-border-subtle);
-}
-.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.brand-name {
-  font-family: var(--vc-font-display);
-  font-weight: var(--vc-weight-display);
-  font-size: 1.6rem;
-  letter-spacing: var(--vc-tracking-heading);
-  white-space: nowrap;
-}
-
-.header-actions { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; min-width: 0; }
-.header-actions .vc-button { --_h: 40px; }
-.header-actions .vc-icon-button { --_h: 40px; }
-.mode-tag.vc-tag { cursor: help; letter-spacing: 0.04em; }
-
-.kpis { display: flex; align-items: stretch; gap: 8px; }
-.kpi.vc-stat { justify-content: center; gap: 0; padding: 6px 16px 7px; min-width: 150px; transition: background-color 0.3s ease, border-color 0.3s ease; }
-.kpi .vc-stat__label { white-space: nowrap; }
-.kpi-value.vc-stat__value { display: flex; align-items: center; gap: 6px; font-size: var(--fs-kpi); line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.kpi-from { color: var(--vc-text-muted); font-size: 0.7em; }
-.kpi-arrow { --vc-icon-size: 0.7em; color: var(--vc-text-subtle); }
-.kpi-of { color: var(--vc-text-muted); font-size: 0.55em; font-weight: var(--vc-weight-medium); }
-.kpi-note.vc-stat__note { color: var(--vc-text-muted); font-size: 0.8125rem; line-height: 1.25; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.kpi--value .vc-stat__value { color: var(--vc-text); }
-.kpi[data-tone="done"] { background: var(--vc-success-bg); border-color: var(--vc-success-border); }
-.kpi[data-tone="done"] .kpi-value > span:first-child { color: var(--vc-success-text); }
-
-/* What the page shows and that its retailer is fictional, with the byline beside it (Vici: a single
-   screen carries them in a strip under the header). */
-.intro { display: flex; align-items: center; justify-content: space-between; gap: 6px 24px; flex-wrap: wrap; padding: 4px 18px; background: var(--vc-surface); border-bottom: 1px solid var(--vc-border-subtle); }
-.intro-text { margin: 0; min-width: 0; color: var(--vc-text-muted); font-size: var(--vc-font-size-sm); }
-.intro .vc-byline { flex-wrap: nowrap; white-space: nowrap; }
-.intro .vc-byline__icon { min-width: var(--hit); min-height: 36px; }
-
-/* ---------------------------------------------------------------- the talk track */
-
-.player {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 10px 20px;
-  background: var(--vc-bg);
-  border-bottom: 1px solid var(--vc-border-subtle);
-}
-/* Play, Pause and Replay share one button and keep one width, so the steps beside it stay put. It is
-   secondary: the one primary action on screen is the bar's, under the story. */
-.play.vc-button { --_h: var(--hit); min-width: 7.5rem; justify-content: center; }
-
-.steps.vc-stepper { flex: 1 1 auto; min-width: 0; --_m: 1.9rem; }
-.steps .vc-step__button { min-height: var(--hit); }
-.steps .vc-step__label { font-size: var(--vc-font-size-md); white-space: nowrap; }
-.steps .vc-step__hint { font-size: var(--vc-font-size-sm); font-variant-numeric: tabular-nums; }
-/* 23:10, where you answer: until then its outline and number are merlot, so the step that waits for
-   you shows from the start without outshining the current one. The rail to the next step fills as Play
-   reads the current one (Vici's --vc-step-fill, from js/main.js). */
-.steps .vc-step[data-waits="true"]:not(.vc-step--done, .vc-step--current) .vc-step__marker { color: var(--vc-accent-text); font-weight: var(--vc-weight-bold); }
-.steps .vc-step[data-waits="true"]:not(.vc-step--done, .vc-step--current) .vc-step__marker::before { background: var(--vc-accent); }
-
-/* ---------------------------------------------------------------- workspace */
-
-.workspace { display: grid; grid-template-columns: minmax(0, 62fr) minmax(0, 38fr); min-height: 0; }
-
-.stage {
-  display: flex;
-  flex-direction: column;
-  gap: var(--stage-gap);
-  min-height: 0;
-  overflow: auto;
-  padding: 16px 20px 18px;
-  background: var(--vc-bg-sunken);
-  border-right: 1px solid var(--vc-border-subtle);
-}
-.stage-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
-.stage-head h2 { margin: 0; font-size: 1.5rem; }
-.stage-clock { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-family: var(--vc-font-display); font-size: 1.6rem; font-weight: var(--vc-weight-display); }
-.stage-clock .vc-icon { --vc-icon-size: 1.1rem; color: var(--vc-text-muted); }
-
-/* One item's way: five stations in a row, the person behind a dashed arrow (only some items go there). */
-.flow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 22px; margin: 0; padding: 0; list-style: none; }
+/* Exhibit n.1, one item's way: five stations in a row, the person behind a dashed edge (only some
+   items go there). As tall as the tallest moment, so the pallet below never jumps. */
+.flow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--vc-space-5); margin: 0; padding: 0; list-style: none; }
+.flow > li, .pallet > li, .legend > li { margin: 0; } /* Vici spaces prose list items; these lists are grids */
 .station {
   position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: auto auto auto;
   align-content: start;
-  column-gap: 10px;
   align-items: center;
+  column-gap: var(--vc-space-2);
   min-width: 0;
-  /* As tall as the tallest moment, so the pallet below never jumps while the night plays or you answer. */
-  min-height: var(--station-h, 8rem);
-  margin: 0; /* Vici spaces prose list items (li + li); these lists are grids. */
-  padding: 10px 12px 11px;
+  min-height: 6.75rem;
+  padding: var(--vc-space-2) var(--vc-space-3);
   background: var(--vc-surface);
-  border: 1px solid var(--vc-border-subtle);
-  border-radius: var(--vc-radius-md);
-  transition: background-color 0.2s ease-out, border-color 0.2s ease-out;
+  border: var(--vc-stroke-thin) solid var(--vc-border);
 }
-.station-cell { grid-row: 1; }
-.vc-cell.cell-neutral { background: var(--vc-neutral-bg); color: var(--vc-neutral-text); }
-.station-name { grid-row: 1; color: var(--vc-text-muted); font-size: var(--vc-font-size-sm); font-weight: var(--vc-weight-semibold); }
-.station-value { grid-column: 1 / -1; margin-top: 6px; font-size: 1.1rem; font-weight: var(--vc-weight-semibold); line-height: 1.2; overflow-wrap: anywhere; }
-.station-note { grid-column: 1 / -1; color: var(--vc-text-muted); font-size: var(--vc-font-size-sm); line-height: 1.25; overflow-wrap: anywhere; }
-/* The arrow to the next station, in the gap. */
+.station-icon { color: var(--vc-text-muted); }
+.station-name { color: var(--vc-text-muted); font-size: var(--vc-font-size-sm); font-weight: var(--vc-weight-semibold); }
+.station-value { grid-column: 1 / -1; margin-top: var(--vc-space-1); font-size: var(--vc-font-size-md); font-weight: var(--vc-weight-semibold); line-height: 1.25; overflow-wrap: anywhere; }
+.station-note { grid-column: 1 / -1; color: var(--vc-text-muted); font-size: var(--vc-font-size-sm); line-height: 1.3; overflow-wrap: anywhere; }
+:is(.station-value, .station-note, .tile-note) { text-wrap: balance; }
+/* The way to the next station, in the gap. */
 .station:not(:last-child)::after {
   content: "";
   position: absolute;
   top: 50%;
-  right: -22px;
-  width: 22px;
-  height: 26px;
+  right: calc(-1 * var(--vc-space-5));
+  width: var(--vc-space-5);
+  height: var(--vc-space-5);
   transform: translateY(-50%);
   background: var(--vc-text-subtle);
-  -webkit-mask: var(--vc-svg-chevron-right) center / contain no-repeat;
-  mask: var(--vc-svg-chevron-right) center / contain no-repeat;
+  -webkit-mask: var(--vc-svg-chevron-right) center / 80% no-repeat;
+  mask: var(--vc-svg-chevron-right) center / 80% no-repeat;
 }
-.station[data-station="scale"]::after { opacity: 0.55; }
 .station[data-station="person"] { border-style: dashed; }
 .station[data-active="true"] { border-color: var(--vc-border-strong); }
-.station[data-tone="learn"] { background: var(--vc-info-bg); border-color: var(--vc-info-border); }
-.station[data-tone="learn"] .station-value { color: var(--vc-info-text); }
-.station[data-tone="unknown"] { background: var(--vc-warning-bg); border-color: var(--vc-warning-border); }
-.station[data-tone="unknown"] .station-value { color: var(--vc-warning-text); }
-.station[data-tone="person"] { background: var(--vc-accent-soft); border: 2px solid var(--vc-accent); }
-.station[data-tone="person"] :is(.station-value, .station-name, .station-note) { color: var(--vc-on-accent-soft); }
 .station[data-tone="miss"] .station-value { color: var(--vc-text-muted); }
-/* Short labels wrap into even lines, sentences without a lone last word. A tile's name keeps the
-   default, so a long name stays whole and its pack size moves below it. */
-:is(.station-value, .station-note, .tile-note) { text-wrap: balance; }
-:is(.story-text, .agent blockquote, .decision-outcome, .dc-detail, .dc-next) { text-wrap: pretty; }
+/* The exhibit's one point: the world model when it learns or doesn't know. */
+.station.is-point { border-width: var(--vc-stroke-thick); }
+.station.is-point[data-tone="learn"] { background: var(--vc-info-bg); border-color: var(--vc-info-solid); }
+.station.is-point[data-tone="learn"] .station-value { color: var(--vc-info-text); }
+.station.is-point[data-tone="unknown"] { background: var(--vc-warning-bg); border-color: var(--vc-warning-solid); }
+.station.is-point[data-tone="unknown"] .station-value { color: var(--vc-warning-text); }
 
-/* Tonight's pallet: one tile per item, filling as its units are picked. */
-.pallet-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
-.pallet-head h3 { margin: 0; font-size: 1.15rem; }
-.pallet-title { display: flex; align-items: baseline; gap: 6px 12px; flex-wrap: wrap; }
-.pallet-count { margin: 0; color: var(--vc-text-muted); font-size: var(--vc-font-size-sm); }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; color: var(--vc-text-muted); font-size: var(--vc-font-size-sm); }
-.legend li { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
-.legend .vc-icon { --vc-icon-size: 1rem; }
-.legend-mark { width: 16px; height: 10px; border-radius: 1px; }
+/* Exhibit n.2, tonight's pallet: one tile per item, filling as its units are packed. */
+.legend { display: flex; flex-wrap: wrap; gap: var(--vc-space-1) var(--vc-space-4); margin: 0 0 var(--vc-space-3); padding: 0; list-style: none; color: var(--vc-text-muted); font-size: var(--vc-font-size-sm); }
+.legend li { display: inline-flex; align-items: center; gap: var(--vc-space-2); }
+.legend li::before { content: none; }
+.legend-mark { width: var(--vc-space-4); height: var(--vc-space-3); }
 .legend-mark--learn { background: var(--vc-info-solid); }
 .legend-mark--unknown { background: var(--vc-warning-solid); }
 
-/* Six columns: the 18 items for the robot fill three rows, the 6 for people the fourth. */
-.pallet { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+/* Six columns: the 18 items for the robot fill three rows, the 6 for people the fourth; the unknown
+   item's place is kept from the start, so nothing moves at 23:10. */
+.pallet { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--vc-space-2); margin: 0; padding: 0; list-style: none; }
+.pallet > li::before { content: none; }
 .tile {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 7px;
-  row-gap: 2px;
+  column-gap: var(--vc-space-2);
   align-content: space-between;
   min-width: 0;
-  margin: 0;
-  padding: 7px 9px 9px;
+  padding: var(--vc-space-2);
   background: var(--vc-surface);
-  border: 1px solid var(--vc-border-subtle);
-  border-radius: var(--vc-radius-sm);
+  border: var(--vc-stroke-thin) solid var(--vc-border-subtle);
 }
-.tile-icon { --vc-icon-size: 1rem; margin-top: 2px; color: var(--vc-text-muted); }
+.tile-icon { margin-top: 2px; color: var(--vc-text-muted); }
 .tile-name { font-size: var(--vc-font-size-sm); font-weight: var(--vc-weight-semibold); line-height: 1.25; overflow-wrap: anywhere; }
 .tile-size { font-weight: var(--vc-weight-regular); color: var(--vc-text-muted); }
-.tile-note { grid-column: 2; color: var(--vc-text-muted); font-size: 0.8125rem; line-height: 1.25; font-variant-numeric: tabular-nums; }
-.tile-bar { grid-column: 1 / -1; align-self: end; height: 6px; margin-top: 5px; background: var(--vc-bg-subtle); border-radius: 1px; overflow: hidden; }
+.tile-note { grid-column: 2; color: var(--vc-text-muted); font-size: var(--vc-font-size-xs); line-height: 1.3; font-variant-numeric: tabular-nums; }
+.tile-bar { grid-column: 1 / -1; align-self: end; height: var(--vc-space-1); margin-top: var(--vc-space-2); background: var(--vc-bg-subtle); overflow: hidden; }
 .tile[data-shown="false"] { visibility: hidden; }
-.tile-fill { display: block; height: 100%; width: calc(var(--p, 0) * 100%); background: var(--vc-neutral-solid); }
-.tile[data-kind="person"] .tile-fill { background: var(--vc-border-strong); }
-.tile[data-full="true"] .tile-fill { background: var(--vc-success-solid); }
-.tile-badge { grid-column: 1 / -1; justify-self: start; margin-top: 5px; }
-.tile[data-tone="learn"] { background: var(--vc-info-bg); border-color: var(--vc-info-solid); }
-.tile[data-tone="learn"] .tile-note { color: var(--vc-info-text); }
-.tile[data-tone="unknown"] { background: var(--vc-warning-bg); border-color: var(--vc-warning-solid); }
-.tile[data-tone="unknown"] .tile-note { color: var(--vc-warning-text); }
+.tile-fill { display: block; height: 100%; width: calc(var(--p, 0) * 100%); background: var(--vc-data-rest); }
+.tile[data-full="true"] .tile-fill { background: var(--vc-text-muted); }
+.tile.is-point { border-width: var(--vc-stroke-thick); }
+.tile.is-point[data-tone="learn"] { background: var(--vc-info-bg); border-color: var(--vc-info-solid); }
+.tile.is-point[data-tone="learn"] .tile-note { color: var(--vc-info-text); }
+.tile.is-point[data-tone="unknown"] { background: var(--vc-warning-bg); border-color: var(--vc-warning-solid); }
+.tile.is-point[data-tone="unknown"] .tile-note { color: var(--vc-warning-text); }
+#exhibit-pallet:focus-visible { outline: var(--vc-stroke-focus) solid var(--vc-focus); outline-offset: 4px; }
 
-/* ---------------------------------------------------------------- the story */
+/* ---------------------------------------------------------------- the story: what the agent does */
 
-/* The story scrolls as one column when a step holds more than the window; the bar at its foot stays in view. */
-.story { display: flex; flex-direction: column; gap: 18px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 22px 26px 0; background: var(--vc-surface); }
-.story:focus, .story-title:focus { outline: none; }
-.story-title { margin: 0; font-size: 1.75rem; line-height: 1.15; text-wrap: balance; }
-.story-text { margin: 0; max-width: 44ch; font-size: 1.125rem; line-height: 1.5; }
+.story-relation { margin: 0; color: var(--vc-text-muted); }
+.story-text { margin: 0; max-width: 48ch; font-size: var(--vc-font-size-lg); line-height: 1.5; text-wrap: pretty; }
+.agent.vc-callout { margin: 0; }
+.agent #agent-text { margin: 0; text-wrap: pretty; }
+/* Your answer at 23:10: words on an ink rule, as the decision bar draws a decision. */
+.decision-outcome { margin: 0; padding: var(--vc-space-3) var(--vc-space-4); border-left: var(--vc-stroke-thick) solid var(--vc-text); background: var(--vc-bg-subtle); line-height: 1.45; text-wrap: pretty; }
+/* The labels are two words, so the track takes the rest of the narrow story panel instead of Vici's 15rem label column. */
+#compare { margin-top: var(--vc-space-2); }
+#compare-bars { grid-template-columns: max-content minmax(6rem, 1fr) auto; }
+.compare-saving { margin: var(--vc-space-3) 0 0; font-family: var(--vc-font-display); font-size: var(--vc-font-size-2xl); font-weight: var(--vc-weight-semibold); }
 
-.agent { margin: 0; padding: 12px 16px 14px; background: var(--vc-feature-bg); border: 1px solid var(--vc-feature-border); border-radius: var(--vc-radius-md); }
-.agent figcaption { margin-bottom: 6px; }
-.agent blockquote { margin: 0; padding: 0; border: 0; color: var(--vc-text); font-size: 1.05rem; line-height: 1.45; }
-
-.decision-outcome { margin: 0; padding: 12px 16px; background: var(--vc-accent-soft); color: var(--vc-on-accent-soft); border: 2px solid var(--vc-accent); border-radius: var(--vc-radius-md); line-height: 1.45; }
-
-.compare { display: grid; gap: 10px; }
-.compare-title { margin: 0; font-weight: var(--vc-weight-semibold); }
-.compare-row { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) auto; align-items: center; gap: 12px; }
-.compare-label { color: var(--vc-text-muted); }
-.compare-bar { height: 14px; background: var(--vc-bg-subtle); border-radius: 2px; overflow: hidden; }
-.compare-fill { display: block; height: 100%; width: calc(var(--p, 1) * 100%); border-radius: 2px; }
-.compare-row[data-kind="hand"] .compare-fill { background: var(--vc-data-8); }
-.compare-row[data-kind="cell"] .compare-fill { background: var(--vc-data-2); }
-.compare-value { font-weight: var(--vc-weight-semibold); white-space: nowrap; }
-.compare-saving { margin: 2px 0 0; font-family: var(--vc-font-display); font-size: 1.6rem; font-weight: var(--vc-weight-display); }
-
-.your-dc { display: grid; gap: 14px; }
-.dc-inputs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 12px; }
-.dc-inputs .vc-input { --_h: var(--hit); font-size: 1.05rem; }
+.your-dc { display: grid; gap: var(--vc-space-3); }
+.dc-inputs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--vc-space-3); }
 .dc-error { margin: 0; color: var(--vc-danger-text); }
-.dc-result { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.dc-year { margin: 4px 0 0; font-size: 1.25rem; }
-.dc-year strong { font-family: var(--vc-font-display); font-size: 2.6rem; font-weight: var(--vc-weight-display); letter-spacing: var(--vc-tracking-display); }
-.dc-detail { margin: -6px 0 0; color: var(--vc-text-muted); }
-.dc-facts { display: grid; gap: 8px; margin: 0; }
-.dc-facts div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding-top: 8px; border-top: 1px solid var(--vc-border-subtle); }
+.dc-result { display: flex; align-items: baseline; justify-content: space-between; gap: var(--vc-space-3); flex-wrap: wrap; }
+.dc-year { margin: var(--vc-space-1) 0 0; font-size: var(--vc-font-size-lg); }
+.dc-year strong { font-family: var(--vc-font-display); font-size: var(--vc-font-size-4xl); font-weight: var(--vc-weight-semibold); letter-spacing: var(--vc-tracking-display); }
+.dc-detail { margin: 0; color: var(--vc-text-muted); text-wrap: pretty; }
+.dc-facts { display: grid; gap: var(--vc-space-2); margin: 0; }
+.dc-facts div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--vc-space-3); padding-top: var(--vc-space-2); border-top: var(--vc-stroke-thin) solid var(--vc-border-subtle); }
 .dc-facts dt { color: var(--vc-text-muted); }
 .dc-facts dd { margin: 0; font-weight: var(--vc-weight-semibold); text-align: end; }
-.dc-next { margin: 0; padding: 12px 16px; background: var(--vc-bg-subtle); border-radius: var(--vc-radius-md); line-height: 1.45; }
+.dc-next { margin: 0; padding: var(--vc-space-3) var(--vc-space-4); background: var(--vc-bg-subtle); line-height: 1.45; text-wrap: pretty; }
 
 /* Who answered what at 23:10, for the rest of the night. */
 .log { font-size: var(--vc-font-size-sm); }
 .log > summary { width: fit-content; color: var(--vc-text-muted); cursor: pointer; }
-.log ol { display: grid; gap: 2px; margin: 6px 0 0; padding-inline-start: 1.5rem; }
-.log time { margin-right: 4px; color: var(--vc-text-muted); }
+.log ol { display: grid; gap: var(--vc-space-1); margin: var(--vc-space-2) 0 0; padding-inline-start: var(--vc-space-6); }
+.log time { margin-right: var(--vc-space-1); color: var(--vc-text-muted); }
 
-/* The bar right under what just happened, held in view when the story is longer than the window: in
-   words what happens next or what to do, with that one action. Merlot when it is your turn, plain while
-   Play reads the step, when a line along its foot fills; when it is full, the next step opens. */
-.story-foot { position: sticky; bottom: 0; z-index: 1; padding: 6px 0 16px; background: linear-gradient(to bottom, transparent, var(--vc-surface) 10px); }
-.move { position: relative; display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; overflow: hidden; padding: 10px 12px 10px 16px; background: var(--vc-accent-soft); color: var(--vc-on-accent-soft); border: 2px solid var(--vc-accent); border-radius: var(--vc-radius-md); }
-.move[data-tone="play"], .move[data-tone="done"] { background: var(--vc-bg); color: var(--vc-text); border-color: var(--vc-border); }
-.move-text { flex: 1 1 16rem; margin: 0; font-size: var(--vc-font-size-md); line-height: 1.4; text-wrap: pretty; }
-.move[data-tone="move"] .move-text strong { font-size: var(--vc-font-size-lg); }
-.move-note { color: var(--vc-text-muted); font-size: var(--vc-font-size-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.move-note:empty { display: none; }
-.move-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.move-actions:empty { display: none; }
-.move-actions .vc-button { --_h: var(--hit); }
-.move-fill { position: absolute; inset: auto 0 0; height: 4px; background: var(--vc-accent); transform: scaleX(var(--fill, 0)); transform-origin: left; }
-.move--new { animation: move-in 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
-@keyframes move-in { from { opacity: 0; translate: 0 6px; } }
+/* ---------------------------------------------------------------- the decision bar */
 
-/* ---------------------------------------------------------------- boot */
+.turn-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--vc-space-2); }
 
-.boot { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 24px; background: var(--vc-surface); transition: opacity 0.35s ease; }
+/* ---------------------------------------------------------------- the loading screen */
+
+.boot { position: fixed; inset: 0; z-index: var(--vc-z-overlay); display: grid; place-items: center; padding: var(--vc-space-6); background: var(--vc-bg); transition: opacity var(--vc-duration-base) var(--vc-ease-exit); }
 .boot[data-state="done"] { opacity: 0; pointer-events: none; }
-.boot-card { width: min(640px, 100%); }
-.boot-brand { display: flex; align-items: center; gap: 16px; margin: 0 0 22px; font-family: var(--vc-font-display); font-weight: var(--vc-weight-display); font-size: 2.1rem; }
-.boot-status { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; font-size: 1.15rem; }
+.boot-card { width: min(40rem, 100%); }
+.boot-brand { display: flex; align-items: center; gap: var(--vc-space-4); margin: 0 0 var(--vc-space-5); font-family: var(--vc-font-display); font-size: var(--vc-font-size-3xl); font-weight: var(--vc-weight-semibold); }
+.boot-status { display: flex; align-items: center; gap: var(--vc-space-3); margin: 0 0 var(--vc-space-3); font-size: var(--vc-font-size-lg); }
 .boot[data-state="failed"] .vc-spinner { display: none; }
-.boot-detail { margin: 0 0 14px; }
-.boot-help { margin: 0; max-width: var(--vc-container-prose); color: var(--vc-text-muted); opacity: 0; visibility: hidden; animation: bootReveal 0.3s ease 6s forwards; }
+.boot-detail { margin: 0 0 var(--vc-space-3); }
+.boot-help { margin: 0; max-width: var(--vc-container-prose); color: var(--vc-text-muted); opacity: 0; visibility: hidden; animation: boot-reveal var(--vc-duration-base) var(--vc-ease-enter) 6s forwards; }
 .boot[data-state="failed"] .boot-help { animation: none; opacity: 1; visibility: visible; }
-@keyframes bootReveal { to { opacity: 1; visibility: visible; } }
+@keyframes boot-reveal { to { opacity: 1; visibility: visible; } }
 
-/* ---------------------------------------------------------------- larger and smaller windows */
+/* ---------------------------------------------------------------- smaller windows */
 
-@media (min-width: 1700px) {
-  .station { padding: 12px 14px 13px; }
-  .station-value { font-size: 1.3rem; }
-  .tile { padding: 9px 11px 10px; }
-  .tile-name { font-size: var(--vc-font-size-md); }
-  .tile-note { font-size: var(--vc-font-size-sm); }
-  .tile-bar { height: 8px; margin-top: 8px; }
-  .story { gap: 22px; padding: 26px 30px 0; }
-  .story-title { font-size: 2rem; }
-  .story-text { font-size: 1.25rem; }
-  .agent blockquote { font-size: 1.15rem; }
+/* Laptop screens shared at 1280 × 720 or 1366 × 768: the tiles drop their icons and pack sizes and the
+   stations their height, so the first view holds both exhibits' heads. */
+@media (max-height: 820px) and (min-width: 1000px) {
+  .vc-screen__head { padding-block: var(--vc-space-3); }
+  .stage, .story { gap: var(--vc-space-3); }
+  .station { min-height: 5.75rem; padding-block: var(--vc-space-1); }
+  .station-value { font-size: var(--vc-font-size-sm); }
+  .tile { grid-template-columns: minmax(0, 1fr); padding: var(--vc-space-1) var(--vc-space-2); }
+  .tile-icon, .tile-size { display: none; }
+  .tile-note { grid-column: 1; }
+  .tile-bar { margin-top: var(--vc-space-1); }
+  .story-text { font-size: var(--vc-font-size-md); }
+  .stage-clock { font-size: var(--vc-font-size-xl); }
 }
-
-@media (max-width: 1700px) {
-  :root { --fs-kpi: 1.75rem; }
+@media (max-width: 1199.98px) {
+  .flow { gap: var(--vc-space-4); }
+  .station:not(:last-child)::after { right: calc(-1 * var(--vc-space-4)); width: var(--vc-space-4); }
 }
-@media (max-width: 1440px) {
-  .kpi.vc-stat { min-width: 0; padding: 6px 12px 7px; }
-  .steps .vc-step__label { font-size: var(--vc-font-size-sm); }
-  .station { padding: 8px 10px 9px; }
-  .station-value { font-size: 1rem; }
-  .flow { gap: 18px; }
-  .station:not(:last-child)::after { right: -17px; width: 16px; }
-  .story { padding: 18px 20px 0; gap: 14px; }
-  .story-title { font-size: 1.5rem; }
-  .story-text { font-size: 1.05rem; }
-}
-@media (max-width: 1366px) {
-  :root { --fs-kpi: 1.5rem; --stage-gap: 10px; }
-  .app-header { gap: 12px; min-height: 72px; }
-  .stage { padding: 12px 16px 14px; }
-  .station-value { margin-top: 4px; }
-  .pallet { gap: 6px; }
-  .station-cell { --_s: var(--vc-cell-xs); }
-  .tile { padding: 5px 8px 7px; }
-  .dc-year strong { font-size: 2.1rem; }
-}
-/* Laptop screens shared at 1280 × 720 or 1366 × 768: everything stays in view. */
-@media (max-height: 820px) and (min-width: 961px) {
-  .app-header { min-height: 64px; padding-block: 6px; }
-  .kpi.vc-stat { padding: 4px 12px 5px; }
-  .player { padding-block: 6px; }
-  .steps.vc-stepper { --_m: 1.6rem; }
-  .steps .vc-step__button { min-height: 40px; }
-  .stage { gap: 8px; padding: 10px 16px 12px; }
-  .stage-head h2 { font-size: 1.25rem; }
-  .stage-clock { font-size: 1.35rem; }
-  .station { --station-h: 7rem; padding: 6px 10px 7px; }
-  .station-value { font-size: 0.95rem; }
-  .station-note { font-size: 0.8125rem; margin-top: 2px; }
-  .pallet { gap: 6px; }
-  .tile { padding: 5px 8px 6px; row-gap: 0; }
-  .tile { grid-template-columns: minmax(0, 1fr); }
-  .tile-icon, .tile-size, .legend .legend-who { display: none; }
-  .tile-name { font-size: 0.8125rem; }
-  .tile-note { grid-column: 1; font-size: 0.75rem; }
-  .tile-bar { margin-top: 3px; height: 5px; }
-  .intro { padding-block: 2px; }
-  .story { gap: 12px; padding: 14px 18px 0; }
-  .story-title { font-size: 1.35rem; }
-  .story-text { font-size: 1rem; }
-  .agent { padding: 8px 12px 10px; }
-  .agent blockquote { font-size: 0.975rem; }
-  .compare-saving { font-size: 1.3rem; }
-  .dc-year strong { font-size: 1.9rem; }
-  .your-dc { gap: 8px; }
-  .dc-facts { gap: 4px; }
-  .dc-facts div { padding-top: 4px; }
-  .dc-next { padding: 8px 12px; font-size: var(--vc-font-size-sm); }
-  .story-foot { padding: 4px 0 10px; }
-  .move { padding: 8px 10px 8px 14px; }
-  .move-actions .vc-button { --_h: 40px; }
-}
-@media (max-width: 1180px) {
-  .app-header { grid-template-columns: 1fr auto; }
-  .kpis { grid-column: 1 / -1; }
-  .kpi.vc-stat { flex: 1 1 0; }
-}
-@media (max-width: 960px) {
-  .app-shell { height: auto; min-height: 100dvh; overflow: visible; }
-  .workspace { grid-template-columns: minmax(0, 1fr); }
-  .stage { overflow: visible; border-right: 0; border-bottom: 1px solid var(--vc-border-subtle); }
-  .story { overflow: visible; }
-  .player { position: sticky; top: 0; z-index: 10; }
-  .steps .vc-step__hint { display: none; }
+@media (max-width: 999.98px) {
+  .vc-header__inner { flex-wrap: wrap; height: auto; padding-block: var(--vc-space-2); }
+  .steps.vc-stepper { order: 3; flex-basis: 100%; overflow-x: auto; }
+  /* Where a step shows only its number, it stays a 44 px target for a thumb. */
+  .steps .vc-step__button { min-inline-size: 2.75rem; min-block-size: 2.75rem; justify-content: center; }
   .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .pallet { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
   .station:not(:last-child)::after { display: none; }
   .station[data-station="person"] { grid-column: 1 / -1; }
+  .pallet { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
+  /* Stacked, the page scrolls: the decision bar stays at the foot of the screen, so what to decide and its
+     action are always in view, in the same reading order. */
+  .vc-turn { position: sticky; bottom: 0; z-index: 2; }
 }
-@media (max-width: 640px) {
-  .app-header { grid-template-columns: minmax(0, 1fr); padding: 10px 12px; }
-  .header-actions { justify-content: flex-start; }
-  .brand-name { font-size: 1.35rem; }
-  .kpis { flex-direction: column; }
-  .kpi.vc-stat { min-width: 0; }
-  .player { flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
-  .steps.vc-stepper { order: 3; flex-basis: 100%; overflow-x: auto; }
-  .steps .vc-step { min-width: 4.5rem; }
-  .play.vc-button { flex: 1 1 auto; }
+@media (max-width: 639.98px) {
   .dc-inputs { grid-template-columns: minmax(0, 1fr); }
-  .story { padding: 16px 16px 0; }
-  .intro { padding: 6px 12px; }
+  .stage-head { flex-wrap: wrap; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .station, .kpi.vc-stat, .boot { transition: none; }
-  .move--new { animation: none; }
+  .boot { transition: none; }
   .boot-help { animation: none; opacity: 1; visibility: visible; }
 }
 @media (forced-colors: active) {
-  .tile-fill, .compare-fill, .move-fill { forced-color-adjust: none; background: CanvasText; }
+  .tile-fill { forced-color-adjust: none; background: CanvasText; }
+  .station.is-point, .tile.is-point { border-style: double; }
 }
